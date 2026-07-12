@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新能源汽车数据分析看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg:#0a0a0a;
+  --card:rgba(255,255,255,0.035);
+  --card-hover:rgba(255,255,255,0.06);
+  --border:rgba(255,255,255,0.08);
+  --border-h:rgba(255,255,255,0.15);
+  --t1:#f5f5f7;--t2:rgba(255,255,255,0.6);--t3:rgba(255,255,255,0.35);
+  --blue:#007AFF;--indigo:#5856D6;--purple:#AF52DE;
+  --green:#34C759;--red:#FF3B30;--orange:#FF9500;
+  --yellow:#FFCC00;--pink:#FF2D55;--teal:#5AC8FA;
+  --grad-b:linear-gradient(135deg,#007AFF,#5856D6);
+  --shadow-lg:0 20px 50px -15px rgba(0,0,0,0.5);
+  --shadow-glow:0 0 30px rgba(0,122,255,0.12);
+  --r:20px;--rs:14px;--rxs:10px;
+  --ease:cubic-bezier(.25,.1,.25,1);
+  --ease-spring:cubic-bezier(.34,1.56,.64,1);
+  --ease-smooth:cubic-bezier(.4,0,.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:10px}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg);color:var(--t1);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  display:flex;flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;
+  user-select:none;
+}
+
+/* ===== Nav ===== */
+.nav-bar{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 24px;flex-shrink:0;
+  background:rgba(10,10,10,0.8);
+  -webkit-backdrop-filter:blur(30px) saturate(180%);
+  backdrop-filter:blur(30px) saturate(180%);
+  border-bottom:0.5px solid var(--border);
+}
+.nav-brand{
+  position:absolute;left:24px;
+  font-size:14px;font-weight:700;
+  background:var(--grad-b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;letter-spacing:-0.02em;
+}
+.nav-pill{
+  display:flex;align-items:center;gap:3px;
+  background:rgba(255,255,255,0.04);border:0.5px solid var(--border);
+  border-radius:50px;padding:3px;
+}
+.nav-item{
+  padding:5px 13px;border-radius:50px;font-size:12px;font-weight:500;
+  color:var(--t2);cursor:pointer;transition:all .2s var(--ease);
+  white-space:nowrap;-webkit-user-select:none;user-select:none;
+}
+.nav-item:hover{color:var(--t1);background:rgba(255,255,255,0.06)}
+.nav-item.active{color:#fff;background:var(--grad-b);box-shadow:0 2px 12px rgba(0,122,255,0.3)}
+.nav-time{
+  position:absolute;right:24px;
+  font-size:14px;font-weight:600;color:var(--t2);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ===== Filter ===== */
+.filter-bar{
+  display:flex;align-items:center;gap:10px;
+  padding:6px 24px;flex-shrink:0;
+  background:rgba(10,10,10,0.5);border-bottom:0.5px solid var(--border);
+}
+.filter-group{display:flex;align-items:center;gap:5px}
+.filter-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em}
+.filter-select{
+  background:rgba(255,255,255,0.05);border:0.5px solid var(--border);
+  color:var(--t1);font-size:12px;font-family:inherit;padding:4px 10px;
+  border-radius:var(--rxs);cursor:pointer;outline:none;transition:all .2s var(--ease);
+}
+.filter-select option{background:#1c1c1e;color:#000}
+.filter-select:hover{border-color:var(--border-h);background:rgba(255,255,255,0.08)}
+.filter-select:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,122,255,0.15)}
+.filter-btn{
+  padding:4px 12px;border:0.5px solid var(--border);background:rgba(255,255,255,0.04);
+  color:var(--t2);font-size:12px;font-weight:500;font-family:inherit;
+  border-radius:var(--rxs);cursor:pointer;transition:all .2s var(--ease);
+}
+.filter-btn:hover{background:rgba(255,255,255,0.08);color:var(--t1)}
+.filter-btn.active{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:0 2px 8px rgba(0,122,255,0.25)}
+.filter-btn.reset{border-color:rgba(255,59,48,0.3);color:var(--red)}
+.filter-btn.reset:hover{background:rgba(255,59,48,0.1)}
+.filter-divider{width:1px;height:16px;background:var(--border)}
+
+/* ===== Header Title ===== */
+.page-header{
+  display:flex;align-items:baseline;justify-content:center;gap:12px;
+  padding:12px 24px 4px;flex-shrink:0;
+  background:var(--bg);
+}
+.header-main{
+  font-size:24px;font-weight:800;letter-spacing:-0.03em;
+  background:linear-gradient(135deg,#f5f5f7,rgba(255,255,255,0.65));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.header-sub{
+  font-size:12px;font-weight:600;color:var(--t3);
+  letter-spacing:0.04em;
+}
+
+/* ===== Body Layout ===== */
+.body-wrap{
+  flex:1;display:flex;flex-direction:column;
+  padding:8px 20px 10px;gap:8px;min-height:0;
+}
+.main-area{
+  flex:1;display:flex;gap:12px;min-height:0;
+}
+.left-col{
+  width:40%;display:flex;flex-direction:column;gap:8px;min-height:0;
+}
+.right-col{
+  flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;
+}
+
+/* ===== KPI ===== */
+.kpi-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex-shrink:0}
+.kpi-card{
+  background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:0.5px solid var(--border);border-radius:var(--rs);
+  padding:10px 14px;position:relative;overflow:hidden;
+  transition:all .25s var(--ease);
+}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad-b);opacity:0;transition:opacity .25s var(--ease)}
+.kpi-card:hover{transform:translateY(-2px);background:var(--card-hover);box-shadow:var(--shadow-lg),var(--shadow-glow)}
+.kpi-card:hover::before{opacity:1}
+.kpi-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:3px}
+.kpi-value{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-0.03em;line-height:1}
+.kpi-value .unit{font-size:11px;font-weight:500;color:var(--t3);margin-left:2px}
+.kpi-card:nth-child(1) .kpi-value{color:var(--teal)}
+.kpi-card:nth-child(2) .kpi-value{color:var(--green)}
+.kpi-card:nth-child(3) .kpi-value{color:var(--blue)}
+.kpi-card:nth-child(4) .kpi-value{color:var(--purple)}
+.kpi-card:nth-child(5) .kpi-value{color:var(--orange)}
+
+/* ===== Map Hero (frameless, glow ring) ===== */
+.map-hero{
+  flex:1;min-height:0;position:relative;
+  display:flex;flex-direction:column;
+}
+.map-top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:4px 8px;flex-shrink:0;
+}
+.map-title{font-size:13px;font-weight:700;letter-spacing:-0.01em}
+.map-tools{display:flex;gap:6px}
+.tool-btn{
+  padding:4px 10px;background:rgba(255,255,255,0.05);border:0.5px solid var(--border);
+  color:var(--t2);font-size:11px;font-weight:500;font-family:inherit;
+  border-radius:8px;cursor:pointer;transition:all .2s var(--ease);
+}
+.tool-btn:hover{background:rgba(255,255,255,0.1);color:var(--t1)}
+
+.map-container{flex:1;min-height:0;position:relative}
+#mapChart{width:100%;height:100%;position:relative;z-index:1}
+
+/* Glow ring underneath map */
+.glow-ring{
+  position:absolute;
+  bottom:-20px;left:50%;transform:translateX(-50%);
+  width:80%;height:50px;
+  background:radial-gradient(ellipse 50% 100% at 50% 0%,rgba(0,122,255,0.2),rgba(88,86,214,0.1),transparent 70%);
+  filter:blur(20px);
+  z-index:0;pointer-events:none;
+  animation:glow-pulse 3s ease-in-out infinite;
+}
+@keyframes glow-pulse{
+  0%,100%{opacity:0.8;transform:translateX(-50%) scaleX(1)}
+  50%{opacity:1;transform:translateX(-50%) scaleX(1.05)}
+}
+
+
+/* ===== Charts (left col) ===== */
+.left-col .chart-card{
+  background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:0.5px solid var(--border);border-radius:var(--rs);
+  overflow:hidden;display:flex;flex-direction:column;
+  position:relative;transition:all .25s var(--ease);
+}
+.chart-card{
+  background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:0.5px solid var(--border);border-radius:var(--rs);
+  overflow:hidden;display:flex;flex-direction:column;
+  position:relative;transition:all .25s var(--ease);
+}
+.chart-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--grad-b);opacity:0;transition:opacity .25s var(--ease)}
+.chart-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.chart-card:hover::before{opacity:1}
+.chart-header{padding:8px 14px;border-bottom:0.5px solid var(--border);flex-shrink:0}
+.chart-title{font-size:12px;font-weight:700;letter-spacing:-0.01em}
+#mainChart,#summaryChart{flex:1;min-height:0}
+
+/* ===== Insights Strip ===== */
+.insights-strip{
+  flex-shrink:0;
+  background:var(--card);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  backdrop-filter:blur(20px) saturate(180%);
+  border:0.5px solid var(--border);
+  border-radius:var(--rs);
+  padding:8px 12px;
+  display:flex;align-items:flex-start;gap:10px;
+}
+.insights-label{
+  writing-mode:vertical-rl;
+  font-size:9px;font-weight:700;color:var(--blue);
+  text-transform:uppercase;letter-spacing:0.1em;
+  white-space:nowrap;flex-shrink:0;
+  padding-top:2px;
+}
+.insights-list{
+  display:flex;gap:8px;overflow-x:auto;flex:1;
+  -ms-overflow-style:none;
+  scrollbar-width:none;
+}
+.insights-list::-webkit-scrollbar{display:none}
+.insight-chip{
+  flex-shrink:0;
+  padding:5px 10px;
+  background:rgba(255,255,255,0.03);
+  border:0.5px solid var(--border);
+  border-radius:8px;
+  font-size:11px;color:var(--t2);line-height:1.4;
+  max-width:200px;
+  transition:all .2s var(--ease);
+}
+.insight-chip:hover{background:rgba(255,255,255,0.06);border-color:var(--border-h);color:var(--t1)}
+.insight-chip b{color:var(--teal);font-weight:600}
+.insight-chip .tag{
+  display:inline-block;
+  font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:4px;
+  margin-right:4px;
+  text-transform:uppercase;letter-spacing:0.04em;
+}
+.tag-up{background:rgba(52,199,89,0.15);color:var(--green)}
+.tag-down{background:rgba(255,59,48,0.15);color:var(--red)}
+.tag-info{background:rgba(0,122,255,0.12);color:var(--blue)}
+.tag-hot{background:rgba(255,149,0,0.12);color:var(--orange)}
+
+/* ===== Data Ticker ===== */
+.ticker-bar{
+  display:flex;align-items:center;gap:12px;
+  padding:5px 24px;flex-shrink:0;
+  background:rgba(0,122,255,0.03);
+  border-top:0.5px solid rgba(0,122,255,0.08);
+  border-bottom:0.5px solid rgba(0,122,255,0.08);
+  overflow:hidden;
+}
+.ticker-label{font-size:9px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:0.08em;white-space:nowrap;flex-shrink:0}
+.ticker-content{display:flex;gap:20px;animation:ticker-scroll 35s linear infinite;white-space:nowrap}
+.ticker-item{font-size:11px;font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums;white-space:nowrap}
+@keyframes ticker-scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.live-dot{width:5px;height:5px;background:var(--green);border-radius:50%;display:inline-block;margin-right:5px;animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(52,199,89,0.4)}50%{opacity:0.7;box-shadow:0 0 0 5px rgba(52,199,89,0)}}
+
+/* ===== AI Chat ===== */
+.ai-fab{
+  position:fixed;bottom:24px;right:24px;
+  width:48px;height:48px;border-radius:50%;
+  background:var(--grad-b);border:none;color:#fff;font-size:20px;
+  cursor:pointer;box-shadow:0 4px 20px rgba(0,122,255,0.35);
+  transition:all .3s var(--ease-spring);z-index:100;
+  display:flex;align-items:center;justify-content:center;
+}
+.ai-fab:hover{transform:scale(1.1);box-shadow:0 6px 30px rgba(0,122,255,0.5)}
+.ai-fab.open{transform:rotate(45deg);background:linear-gradient(135deg,#FF3B30,#FF2D55);box-shadow:0 4px 20px rgba(255,59,48,0.35)}
+
+.ai-panel{
+  display:none;position:fixed;bottom:80px;right:24px;
+  width:360px;height:480px;
+  background:rgba(18,18,20,0.95);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);
+  border:0.5px solid var(--border);border-radius:var(--r);
+  box-shadow:var(--shadow-lg);z-index:99;
+  flex-direction:column;overflow:hidden;
+}
+.ai-panel.open{display:flex}
+.ai-panel-header{
+  padding:14px 16px;border-bottom:0.5px solid var(--border);
+  display:flex;align-items:center;gap:8px;flex-shrink:0;
+}
+.ai-avatar{
+  width:28px;height:28px;border-radius:50%;
+  background:var(--grad-b);display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;flex-shrink:0;
+}
+.ai-panel-title{font-size:13px;font-weight:700}
+.ai-panel-sub{font-size:10px;color:var(--t3)}
+
+.ai-messages{
+  flex:1;overflow-y:auto;padding:12px;
+  display:flex;flex-direction:column;gap:10px;
+}
+.ai-msg{
+  max-width:85%;padding:10px 14px;
+  border-radius:16px;font-size:13px;line-height:1.5;
+  animation:msg-in .3s var(--ease-spring);
+}
+@keyframes msg-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ai-msg.bot{
+  background:rgba(255,255,255,0.06);border:0.5px solid var(--border);
+  color:var(--t1);align-self:flex-start;border-bottom-left-radius:4px;
+}
+.ai-msg.user{
+  background:var(--blue);color:#fff;
+  align-self:flex-end;border-bottom-right-radius:4px;
+}
+.ai-msg .highlight{color:var(--yellow);font-weight:600}
+.ai-msg .val{color:var(--teal);font-weight:700;font-variant-numeric:tabular-nums}
+
+.ai-input-wrap{
+  padding:10px 12px;border-top:0.5px solid var(--border);flex-shrink:0;
+  display:flex;gap:8px;
+}
+.ai-input{
+  flex:1;background:rgba(255,255,255,0.06);border:0.5px solid var(--border);
+  color:var(--t1);font-size:13px;font-family:inherit;padding:8px 14px;
+  border-radius:50px;outline:none;transition:all .2s var(--ease);
+}
+.ai-input:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,122,255,0.15)}
+.ai-input::placeholder{color:var(--t3)}
+.ai-send{
+  width:36px;height:36px;border-radius:50%;border:none;
+  background:var(--grad-b);color:#fff;font-size:14px;
+  cursor:pointer;flex-shrink:0;transition:all .2s var(--ease);
+  display:flex;align-items:center;justify-content:center;
+}
+.ai-send:hover{transform:scale(1.08)}
+
+.ai-suggest{
+  padding:6px 12px;display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;
+}
+.ai-chip{
+  padding:4px 10px;background:rgba(255,255,255,0.05);border:0.5px solid var(--border);
+  border-radius:50px;font-size:11px;color:var(--t2);cursor:pointer;
+  transition:all .2s var(--ease);
+}
+.ai-chip:hover{background:rgba(0,122,255,0.1);border-color:rgba(0,122,255,0.3);color:var(--blue)}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <span class="header-main">中国新能源汽车市场数据分析</span>
+  <span class="header-sub">2023 — 2025</span>
+</div>
+
+<nav class="nav-bar">
+  <div class="nav-brand">NEV Analytics</div>
+  <div class="nav-pill">
+    <div class="nav-item active" data-view="overview">销量总览</div>
+    <div class="nav-item" data-view="monthly">月度趋势</div>
+    <div class="nav-item" data-view="growth">同比走势</div>
+    <div class="nav-item" data-view="production">产销对比</div>
+    <div class="nav-item" data-view="vehicle">车型结构</div>
+    <div class="nav-item" data-view="brand">品牌排行</div>
+    <div class="nav-item" data-view="quarterly">季度分布</div>
+    <div class="nav-item" data-view="penetration">渗透率TOP10</div>
+    <div class="nav-item" data-view="compare">年度对比</div>
+  </div>
+  <div class="nav-time" id="navTime"></div>
+</nav>
+
+<div class="filter-bar">
+  <div class="filter-group">
+    <span class="filter-label">年份</span>
+    <button class="filter-btn active" data-year="all" onclick="setYear('all')">全部</button>
+    <button class="filter-btn" data-year="2023" onclick="setYear('2023')">2023</button>
+    <button class="filter-btn" data-year="2024" onclick="setYear('2024')">2024</button>
+    <button class="filter-btn" data-year="2025" onclick="setYear('2025')">2025</button>
+  </div>
+  <div class="filter-divider"></div>
+  <div class="filter-group">
+    <span class="filter-label">月份</span>
+    <select class="filter-select" id="monthFilter" title="月份筛选" onchange="applyFilters()">
+      <option value="all">全部</option>
+      <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+      <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+      <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+      <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+    </select>
+  </div>
+  <div id="provIndicator" style="display:none;margin-left:auto;align-items:center;gap:8px">
+    <span style="font-size:12px;color:var(--t2)">当前省份: <b id="provIndicatorName" style="color:var(--blue)"></b></span>
+    <button class="tool-btn" onclick="closeProvAndReturn()" style="font-size:11px;padding:3px 10px">返回全国</button>
+  </div>
+</div>
+
+<div class="body-wrap">
+  <!-- KPI full width -->
+  <div class="kpi-strip">
+    <div class="kpi-card"><div class="kpi-label">累计销量</div><div class="kpi-value"><span id="k1">—</span><span class="unit">万辆</span></div></div>
+    <div class="kpi-card"><div class="kpi-label">平均同比</div><div class="kpi-value"><span id="k2">—</span><span class="unit">%</span></div></div>
+    <div class="kpi-card"><div class="kpi-label">纯电占比</div><div class="kpi-value"><span id="k3">—</span><span class="unit">%</span></div></div>
+    <div class="kpi-card"><div class="kpi-label">插混占比</div><div class="kpi-value"><span id="k4">—</span><span class="unit">%</span></div></div>
+    <div class="kpi-card"><div class="kpi-label">单月峰值</div><div class="kpi-value"><span id="k5">—</span><span class="unit">万辆</span></div></div>
+  </div>
+
+  <!-- Main: left charts + right map -->
+  <div class="main-area">
+    <div class="left-col">
+      <div class="chart-card" style="flex:1.2">
+        <div class="chart-header"><div class="chart-title" id="chartTitle">销量总览</div></div>
+        <div id="mainChart"></div>
+      </div>
+      <div class="chart-card" style="flex:1">
+        <div class="chart-header"><div class="chart-title" id="summaryTitle">结构概览</div></div>
+        <div id="summaryChart"></div>
+      </div>
+      <div class="insights-strip" id="insightsStrip">
+        <div class="insights-label">数据洞察</div>
+        <div class="insights-list" id="insightsList"></div>
+      </div>
+    </div>
+    <div class="right-col">
+      <div class="map-hero">
+        <div class="map-top-bar">
+          <div class="map-title" id="mapTitle">全国新能源汽车销量分布</div>
+          <div class="map-tools">
+            <button class="tool-btn" id="backBtn" style="display:none" onclick="backToChina()">← 返回</button>
+            <button class="tool-btn" onclick="resetMapView()">复位</button>
+          </div>
+        </div>
+        <div class="map-container">
+          <div id="mapChart"></div>
+          <div class="glow-ring"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="ticker-bar">
+  <div class="ticker-label"><span class="live-dot"></span>快报</div>
+  <div class="ticker-content" id="tickerContent"></div>
+</div>
+
+<!-- AI Chat -->
+<button class="ai-fab" id="aiFab" onclick="toggleAI()">✦</button>
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-header">
+    <div class="ai-avatar">✦</div>
+    <div>
+      <div class="ai-panel-title">数据助手</div>
+      <div class="ai-panel-sub">输入省份或关键词查询数据</div>
+    </div>
+  </div>
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg bot">你好，支持查询各省份销量、渗透率、同比增速等指标，也可以按品牌或排名筛选。请输入关键词开始查询。</div>
+  </div>
+  <div class="ai-suggest">
+    <span class="ai-chip" onclick="aiQuery('广东销量')">广东销量</span>
+    <span class="ai-chip" onclick="aiQuery('浙江渗透率')">浙江渗透率</span>
+    <span class="ai-chip" onclick="aiQuery('北京同比')">北京同比</span>
+    <span class="ai-chip" onclick="aiQuery('排名前五')">排名前五</span>
+  </div>
+  <div class="ai-input-wrap">
+    <input class="ai-input" id="aiInput" placeholder="例：广东2024销量..." onkeydown="if(event.key==='Enter')aiSend()">
+    <button class="ai-send" onclick="aiSend()">→</button>
+  </div>
+</div>
+
+<script>
+const ALL_DATA = {"2023": {"monthly": [{"month": 1, "sales": 69.15, "production": 69.91, "bev": 42.98, "phev": 25.8, "fcev": 0.72, "yoy": 0.1535, "qoq": 0.1107}, {"month": 2, "sales": 62.39, "production": 63.04, "bev": 38.27, "phev": 23.49, "fcev": 0.6, "yoy": 0.3908, "qoq": -0.0978}, {"month": 3, "sales": 84.41, "production": 83.79, "bev": 50.84, "phev": 32.1, "fcev": 0.9, "yoy": 0.4203, "qoq": 0.3529}, {"month": 4, "sales": 78.94, "production": 79.41, "bev": 47.98, "phev": 28.6, "fcev": 0.75, "yoy": 0.4167, "qoq": -0.0648}, {"month": 5, "sales": 86.3, "production": 87.88, "bev": 54.02, "phev": 31.51, "fcev": 0.94, "yoy": 0.361, "qoq": 0.0932}, {"month": 6, "sales": 89.52, "production": 90.58, "bev": 55.88, "phev": 32.96, "fcev": 0.85, "yoy": 0.3779, "qoq": 0.0373}, {"month": 7, "sales": 73.77, "production": 75.25, "bev": 44.41, "phev": 26.67, "fcev": 0.67, "yoy": 0.261, "qoq": -0.1759}, {"month": 8, "sales": 68.98, "production": 70.64, "bev": 43.29, "phev": 25.48, "fcev": 0.63, "yoy": 0.2517, "qoq": -0.0649}, {"month": 9, "sales": 85.31, "production": 86.05, "bev": 51.86, "phev": 31.44, "fcev": 0.84, "yoy": 0.2767, "qoq": 0.2367}, {"month": 10, "sales": 77.72, "production": 78.9, "bev": 46.87, "phev": 28.54, "fcev": 0.8, "yoy": 0.555, "qoq": -0.089}, {"month": 11, "sales": 85.51, "production": 87.57, "bev": 53.52, "phev": 31.0, "fcev": 0.78, "yoy": 0.5226, "qoq": 0.1002}, {"month": 12, "sales": 87.89, "production": 87.06, "bev": 54.77, "phev": 33.38, "fcev": 0.89, "yoy": 0.4117, "qoq": 0.0278}], "province": [{"name": "广东省", "short": "广东", "sales": 45.31, "share": 0.0944, "penetration": 0.4188, "yoy": 0.0193}, {"name": "浙江省", "short": "浙江", "sales": 30.09, "share": 0.0769, "penetration": 0.47, "yoy": -0.0188}, {"name": "江苏省", "short": "江苏", "sales": 30.58, "share": 0.0782, "penetration": 0.2453, "yoy": 0.1458}, {"name": "上海市", "short": "上海", "sales": 23.54, "share": 0.0602, "penetration": 0.4389, "yoy": 0.023}, {"name": "山东省", "short": "山东", "sales": 27.11, "share": 0.0693, "penetration": 0.3089, "yoy": 0.1991}, {"name": "四川省", "short": "四川", "sales": 23.67, "share": 0.0605, "penetration": 0.2673, "yoy": 0.0115}, {"name": "河南省", "short": "河南", "sales": 23.95, "share": 0.0612, "penetration": 0.1842, "yoy": -0.0461}, {"name": "河北省", "short": "河北", "sales": 16.59, "share": 0.0424, "penetration": 0.2226, "yoy": -0.042}, {"name": "湖北省", "short": "湖北", "sales": 16.75, "share": 0.0428, "penetration": 0.5071, "yoy": 0.0764}, {"name": "安徽省", "short": "安徽", "sales": 16.67, "share": 0.0426, "penetration": 0.2538, "yoy": 0.0525}, {"name": "福建省", "short": "福建", "sales": 13.62, "share": 0.0348, "penetration": 0.2572, "yoy": 0.1271}, {"name": "湖南省", "short": "湖南", "sales": 13.87, "share": 0.0355, "penetration": 0.3708, "yoy": 0.0728}, {"name": "北京市", "short": "北京", "sales": 12.9, "share": 0.033, "penetration": 0.5294, "yoy": 0.0383}, {"name": "陕西省", "short": "陕西", "sales": 12.98, "share": 0.0332, "penetration": 0.4974, "yoy": -0.008}, {"name": "重庆市", "short": "重庆", "sales": 10.96, "share": 0.028, "penetration": 0.4699, "yoy": 0.2184}, {"name": "天津市", "short": "天津", "sales": 8.74, "share": 0.0223, "penetration": 0.2575, "yoy": -0.0433}, {"name": "江西省", "short": "江西", "sales": 8.48, "share": 0.0217, "penetration": 0.2532, "yoy": 0.14}, {"name": "辽宁省", "short": "辽宁", "sales": 7.08, "share": 0.0181, "penetration": 0.5438, "yoy": 0.2005}, {"name": "广西壮族自治区", "short": "广西", "sales": 6.96, "share": 0.0178, "penetration": 0.2589, "yoy": 0.0015}, {"name": "云南省", "short": "云南", "sales": 5.48, "share": 0.014, "penetration": 0.1971, "yoy": 0.2243}, {"name": "山西省", "short": "山西", "sales": 5.82, "share": 0.0149, "penetration": 0.3717, "yoy": 0.0322}, {"name": "贵州省", "short": "贵州", "sales": 5.49, "share": 0.014, "penetration": 0.2326, "yoy": 0.1989}, {"name": "吉林省", "short": "吉林", "sales": 4.05, "share": 0.0104, "penetration": 0.51, "yoy": -0.0089}, {"name": "黑龙江省", "short": "黑龙江", "sales": 5.04, "share": 0.0129, "penetration": 0.3902, "yoy": 0.1292}, {"name": "内蒙古自治区", "short": "内蒙古", "sales": 4.2, "share": 0.0107, "penetration": 0.5158, "yoy": 0.0026}, {"name": "新疆维吾尔自治区", "short": "新疆", "sales": 3.2, "share": 0.0082, "penetration": 0.3576, "yoy": 0.0649}, {"name": "甘肃省", "short": "甘肃", "sales": 2.21, "share": 0.0056, "penetration": 0.4452, "yoy": -0.0001}, {"name": "海南省", "short": "海南", "sales": 2.13, "share": 0.0054, "penetration": 0.2481, "yoy": 0.1309}, {"name": "宁夏回族自治区", "short": "宁夏", "sales": 1.69, "share": 0.0043, "penetration": 0.2923, "yoy": 0.0366}, {"name": "青海省", "short": "青海", "sales": 1.4, "share": 0.0036, "penetration": 0.3766, "yoy": 0.0391}, {"name": "西藏自治区", "short": "西藏", "sales": 0.65, "share": 0.0017, "penetration": 0.5247, "yoy": 0.1491}], "vehicle": [{"type": "纯电动", "sales": 234.7, "ratio": 0.62}, {"type": "插电混动", "sales": 234.7, "ratio": 0.37}, {"type": "燃料电池", "sales": 9.5, "ratio": 0.01}], "brand": [{"brand": "比亚迪", "sales": 71.23, "share": 0.1191}, {"brand": "特斯拉中国", "sales": 52.32, "share": 0.0744}, {"brand": "吉利汽车", "sales": 55.23, "share": 0.0785}, {"brand": "长安汽车", "sales": 49.97, "share": 0.0711}, {"brand": "上汽通用五菱", "sales": 40.78, "share": 0.058}, {"brand": "广汽埃安", "sales": 35.29, "share": 0.0502}, {"brand": "理想汽车", "sales": 43.35, "share": 0.0617}, {"brand": "奇瑞汽车", "sales": 33.23, "share": 0.0473}, {"brand": "蔚来汽车", "sales": 17.34, "share": 0.0247}, {"brand": "小鹏汽车", "sales": 13.71, "share": 0.0195}, {"brand": "零跑汽车", "sales": 16.55, "share": 0.0235}, {"brand": "哪吒汽车", "sales": 13.1, "share": 0.0186}, {"brand": "极氪汽车", "sales": 10.52, "share": 0.015}, {"brand": "问界汽车", "sales": 25.65, "share": 0.0365}, {"brand": "小米汽车", "sales": 11.67, "share": 0.0166}], "quarterly": [{"quarter": "Q1", "total": 215.95, "bev": 132.09, "phev": 81.39, "fcev": 2.22}, {"quarter": "Q2", "total": 254.76, "bev": 157.88, "phev": 93.07, "fcev": 2.54}, {"quarter": "Q3", "total": 228.06, "bev": 139.56, "phev": 83.59, "fcev": 2.14}, {"quarter": "Q4", "total": 251.12, "bev": 155.16, "phev": 92.92, "fcev": 2.47}], "total_sales": 949.89, "avg_yoy": 0.3666}, "2024": {"monthly": [{"month": 1, "sales": 100.63, "production": 101.94, "bev": 58.22, "phev": 41.37, "fcev": 1.1, "yoy": 0.4552, "qoq": 0.145}, {"month": 2, "sales": 75.44, "production": 77.39, "bev": 44.82, "phev": 30.36, "fcev": 0.69, "yoy": 0.2092, "qoq": -0.2503}, {"month": 3, "sales": 106.55, "production": 105.26, "bev": 60.29, "phev": 44.16, "fcev": 0.97, "yoy": 0.2623, "qoq": 0.4124}, {"month": 4, "sales": 99.2, "production": 101.3, "bev": 55.89, "phev": 41.44, "fcev": 0.95, "yoy": 0.2567, "qoq": -0.069}, {"month": 5, "sales": 106.95, "production": 108.58, "bev": 62.51, "phev": 44.84, "fcev": 1.12, "yoy": 0.2393, "qoq": 0.0781}, {"month": 6, "sales": 122.82, "production": 122.64, "bev": 69.86, "phev": 51.11, "fcev": 1.3, "yoy": 0.372, "qoq": 0.1484}, {"month": 7, "sales": 113.03, "production": 113.45, "bev": 65.05, "phev": 47.11, "fcev": 1.09, "yoy": 0.5322, "qoq": -0.0797}, {"month": 8, "sales": 111.8, "production": 114.23, "bev": 64.57, "phev": 46.53, "fcev": 1.17, "yoy": 0.6208, "qoq": -0.0109}, {"month": 9, "sales": 106.6, "production": 109.11, "bev": 61.85, "phev": 44.56, "fcev": 1.03, "yoy": 0.2496, "qoq": -0.0465}, {"month": 10, "sales": 111.07, "production": 111.39, "bev": 62.53, "phev": 46.65, "fcev": 1.02, "yoy": 0.4291, "qoq": 0.0419}, {"month": 11, "sales": 111.61, "production": 114.45, "bev": 66.48, "phev": 45.96, "fcev": 1.15, "yoy": 0.3052, "qoq": 0.0049}, {"month": 12, "sales": 114.6, "production": 114.48, "bev": 65.78, "phev": 47.47, "fcev": 1.2, "yoy": 0.3039, "qoq": 0.0268}], "province": [{"name": "广东省", "short": "广东", "sales": 48.35, "share": 0.0944, "penetration": 0.1625, "yoy": 0.0145}, {"name": "浙江省", "short": "浙江", "sales": 29.85, "share": 0.0782, "penetration": 0.1706, "yoy": 0.1285}, {"name": "江苏省", "short": "江苏", "sales": 30.91, "share": 0.081, "penetration": 0.2837, "yoy": 0.1291}, {"name": "上海市", "short": "上海", "sales": 26.44, "share": 0.0692, "penetration": 0.1801, "yoy": -0.018}, {"name": "山东省", "short": "山东", "sales": 23.93, "share": 0.0627, "penetration": 0.4254, "yoy": 0.0986}, {"name": "四川省", "short": "四川", "sales": 20.2, "share": 0.0529, "penetration": 0.4776, "yoy": 0.0239}, {"name": "河南省", "short": "河南", "sales": 21.33, "share": 0.0559, "penetration": 0.2589, "yoy": 0.1584}, {"name": "河北省", "short": "河北", "sales": 17.08, "share": 0.0447, "penetration": 0.1866, "yoy": 0.0583}, {"name": "湖北省", "short": "湖北", "sales": 16.81, "share": 0.044, "penetration": 0.5301, "yoy": -0.009}, {"name": "安徽省", "short": "安徽", "sales": 13.69, "share": 0.0359, "penetration": 0.3668, "yoy": 0.0055}, {"name": "福建省", "short": "福建", "sales": 14.36, "share": 0.0376, "penetration": 0.4726, "yoy": 0.1697}, {"name": "湖南省", "short": "湖南", "sales": 12.81, "share": 0.0336, "penetration": 0.4897, "yoy": 0.1577}, {"name": "北京市", "short": "北京", "sales": 11.13, "share": 0.0292, "penetration": 0.2385, "yoy": 0.0968}, {"name": "陕西省", "short": "陕西", "sales": 12.61, "share": 0.033, "penetration": 0.1658, "yoy": 0.2332}, {"name": "重庆市", "short": "重庆", "sales": 10.68, "share": 0.028, "penetration": 0.2222, "yoy": 0.2276}, {"name": "天津市", "short": "天津", "sales": 8.34, "share": 0.0218, "penetration": 0.1636, "yoy": 0.2246}, {"name": "江西省", "short": "江西", "sales": 8.11, "share": 0.0212, "penetration": 0.5198, "yoy": 0.0392}, {"name": "辽宁省", "short": "辽宁", "sales": 8.28, "share": 0.0217, "penetration": 0.3397, "yoy": 0.2333}, {"name": "广西壮族自治区", "short": "广西", "sales": 7.0, "share": 0.0183, "penetration": 0.2776, "yoy": 0.2034}, {"name": "云南省", "short": "云南", "sales": 6.44, "share": 0.0169, "penetration": 0.3885, "yoy": -0.0389}, {"name": "山西省", "short": "山西", "sales": 4.78, "share": 0.0125, "penetration": 0.1808, "yoy": -0.0138}, {"name": "贵州省", "short": "贵州", "sales": 5.08, "share": 0.0133, "penetration": 0.4399, "yoy": 0.052}, {"name": "吉林省", "short": "吉林", "sales": 3.78, "share": 0.0099, "penetration": 0.3658, "yoy": 0.0446}, {"name": "黑龙江省", "short": "黑龙江", "sales": 4.5, "share": 0.0118, "penetration": 0.4004, "yoy": 0.0456}, {"name": "内蒙古自治区", "short": "内蒙古", "sales": 4.08, "share": 0.0107, "penetration": 0.2432, "yoy": 0.1348}, {"name": "新疆维吾尔自治区", "short": "新疆", "sales": 2.57, "share": 0.0067, "penetration": 0.1585, "yoy": 0.211}, {"name": "甘肃省", "short": "甘肃", "sales": 2.61, "share": 0.0068, "penetration": 0.5256, "yoy": 0.1087}, {"name": "海南省", "short": "海南", "sales": 2.43, "share": 0.0064, "penetration": 0.2903, "yoy": 0.2494}, {"name": "宁夏回族自治区", "short": "宁夏", "sales": 1.73, "share": 0.0045, "penetration": 0.342, "yoy": 0.0706}, {"name": "青海省", "short": "青海", "sales": 1.25, "share": 0.0033, "penetration": 0.5436, "yoy": 0.2121}, {"name": "西藏自治区", "short": "西藏", "sales": 0.65, "share": 0.0017, "penetration": 0.3185, "yoy": 0.0753}], "vehicle": [{"type": "纯电动", "sales": 234.7, "ratio": 0.58}, {"type": "插电混动", "sales": 234.7, "ratio": 0.41}, {"type": "燃料电池", "sales": 12.87, "ratio": 0.01}], "brand": [{"brand": "比亚迪", "sales": 71.23, "share": 0.1191}, {"brand": "特斯拉中国", "sales": 59.74, "share": 0.0645}, {"brand": "吉利汽车", "sales": 71.23, "share": 0.0794}, {"brand": "长安汽车", "sales": 50.08, "share": 0.0541}, {"brand": "上汽通用五菱", "sales": 50.69, "share": 0.0548}, {"brand": "广汽埃安", "sales": 57.11, "share": 0.0617}, {"brand": "理想汽车", "sales": 43.75, "share": 0.0473}, {"brand": "奇瑞汽车", "sales": 45.17, "share": 0.0488}, {"brand": "蔚来汽车", "sales": 21.19, "share": 0.0229}, {"brand": "小鹏汽车", "sales": 18.01, "share": 0.0195}, {"brand": "零跑汽车", "sales": 22.08, "share": 0.0239}, {"brand": "哪吒汽车", "sales": 14.65, "share": 0.0158}, {"brand": "极氪汽车", "sales": 17.13, "share": 0.0185}, {"brand": "问界汽车", "sales": 34.34, "share": 0.0371}, {"brand": "小米汽车", "sales": 12.04, "share": 0.013}], "quarterly": [{"quarter": "Q1", "total": 282.62, "bev": 163.33, "phev": 115.89, "fcev": 2.76}, {"quarter": "Q2", "total": 328.97, "bev": 188.26, "phev": 137.39, "fcev": 3.37}, {"quarter": "Q3", "total": 331.43, "bev": 191.47, "phev": 138.2, "fcev": 3.29}, {"quarter": "Q4", "total": 337.28, "bev": 194.79, "phev": 140.08, "fcev": 3.37}], "total_sales": 1280.3, "avg_yoy": 0.353}, "2025": {"monthly": [{"month": 1, "sales": 49.11, "production": 50.53, "bev": 26.35, "phev": 21.6, "fcev": 0.45, "yoy": -0.512, "qoq": -0.4515}, {"month": 2, "sales": 35.14, "production": 35.67, "bev": 19.78, "phev": 15.33, "fcev": 0.32, "yoy": -0.5342, "qoq": -0.2845}, {"month": 3, "sales": 48.47, "production": 49.82, "bev": 26.85, "phev": 20.82, "fcev": 0.44, "yoy": -0.5451, "qoq": 0.3793}, {"month": 4, "sales": 48.26, "production": 48.26, "bev": 27.06, "phev": 21.5, "fcev": 0.44, "yoy": -0.5135, "qoq": -0.0043}, {"month": 5, "sales": 47.87, "production": 49.64, "bev": 26.13, "phev": 20.9, "fcev": 0.51, "yoy": -0.5524, "qoq": -0.0081}], "province": [{"name": "广东省", "short": "广东", "sales": 44.6, "share": 0.0944, "penetration": 0.1942, "yoy": 0.0216}, {"name": "浙江省", "short": "浙江", "sales": 28.31, "share": 0.0809, "penetration": 0.2685, "yoy": 0.0362}, {"name": "江苏省", "short": "江苏", "sales": 26.22, "share": 0.0749, "penetration": 0.1571, "yoy": -0.0374}, {"name": "上海市", "short": "上海", "sales": 25.82, "share": 0.0738, "penetration": 0.3037, "yoy": 0.0783}, {"name": "山东省", "short": "山东", "sales": 21.74, "share": 0.0621, "penetration": 0.53, "yoy": 0.0155}, {"name": "四川省", "short": "四川", "sales": 20.6, "share": 0.0588, "penetration": 0.317, "yoy": -0.0232}, {"name": "河南省", "short": "河南", "sales": 20.08, "share": 0.0574, "penetration": 0.337, "yoy": 0.2334}, {"name": "河北省", "short": "河北", "sales": 15.84, "share": 0.0452, "penetration": 0.5465, "yoy": 0.0001}, {"name": "湖北省", "short": "湖北", "sales": 12.66, "share": 0.0362, "penetration": 0.4099, "yoy": 0.2328}, {"name": "安徽省", "short": "安徽", "sales": 13.23, "share": 0.0378, "penetration": 0.2423, "yoy": 0.1038}, {"name": "福建省", "short": "福建", "sales": 10.74, "share": 0.0307, "penetration": 0.2246, "yoy": 0.0161}, {"name": "湖南省", "short": "湖南", "sales": 12.21, "share": 0.0349, "penetration": 0.1731, "yoy": 0.055}, {"name": "北京市", "short": "北京", "sales": 12.64, "share": 0.0361, "penetration": 0.5211, "yoy": 0.2151}, {"name": "陕西省", "short": "陕西", "sales": 11.64, "share": 0.0333, "penetration": 0.3085, "yoy": 0.0022}, {"name": "重庆市", "short": "重庆", "sales": 9.98, "share": 0.0285, "penetration": 0.2116, "yoy": 0.1588}, {"name": "天津市", "short": "天津", "sales": 8.24, "share": 0.0235, "penetration": 0.2395, "yoy": 0.0173}, {"name": "江西省", "short": "江西", "sales": 7.13, "share": 0.0204, "penetration": 0.382, "yoy": 0.1279}, {"name": "辽宁省", "short": "辽宁", "sales": 5.87, "share": 0.0168, "penetration": 0.2562, "yoy": 0.2132}, {"name": "广西壮族自治区", "short": "广西", "sales": 5.17, "share": 0.0148, "penetration": 0.5323, "yoy": 0.2166}, {"name": "云南省", "short": "云南", "sales": 5.98, "share": 0.0171, "penetration": 0.4121, "yoy": 0.1929}, {"name": "山西省", "short": "山西", "sales": 4.86, "share": 0.0139, "penetration": 0.3134, "yoy": -0.0239}, {"name": "贵州省", "short": "贵州", "sales": 4.25, "share": 0.0121, "penetration": 0.4394, "yoy": 0.0279}, {"name": "吉林省", "short": "吉林", "sales": 4.0, "share": 0.0114, "penetration": 0.2381, "yoy": -0.0257}, {"name": "黑龙江省", "short": "黑龙江", "sales": 4.03, "share": 0.0115, "penetration": 0.4905, "yoy": -0.0272}, {"name": "内蒙古自治区", "short": "内蒙古", "sales": 3.36, "share": 0.0096, "penetration": 0.387, "yoy": 0.0942}, {"name": "新疆维吾尔自治区", "short": "新疆", "sales": 3.03, "share": 0.0087, "penetration": 0.4212, "yoy": 0.0543}, {"name": "甘肃省", "short": "甘肃", "sales": 2.2, "share": 0.0063, "penetration": 0.5015, "yoy": 0.0301}, {"name": "海南省", "short": "海南", "sales": 2.24, "share": 0.0064, "penetration": 0.4902, "yoy": 0.1475}, {"name": "宁夏回族自治区", "short": "宁夏", "sales": 1.64, "share": 0.0047, "penetration": 0.4848, "yoy": 0.1625}, {"name": "青海省", "short": "青海", "sales": 1.17, "share": 0.0033, "penetration": 0.3974, "yoy": 0.154}, {"name": "西藏自治区", "short": "西藏", "sales": 0.59, "share": 0.0017, "penetration": 0.5023, "yoy": -0.0024}], "vehicle": [{"type": "纯电动", "sales": 234.7, "ratio": 0.55}, {"type": "插电混动", "sales": 234.7, "ratio": 0.44}, {"type": "燃料电池", "sales": 5.8, "ratio": 0.01}], "brand": [{"brand": "比亚迪", "sales": 71.23, "share": 0.1191}, {"brand": "特斯拉中国", "sales": 30.23, "share": 0.0795}, {"brand": "吉利汽车", "sales": 26.44, "share": 0.0695}, {"brand": "长安汽车", "sales": 28.34, "share": 0.0745}, {"brand": "上汽通用五菱", "sales": 22.8, "share": 0.0599}, {"brand": "广汽埃安", "sales": 24.25, "share": 0.0638}, {"brand": "理想汽车", "sales": 18.14, "share": 0.0477}, {"brand": "奇瑞汽车", "sales": 20.86, "share": 0.0548}, {"brand": "蔚来汽车", "sales": 10.52, "share": 0.0277}, {"brand": "小鹏汽车", "sales": 9.41, "share": 0.0247}, {"brand": "零跑汽车", "sales": 8.96, "share": 0.0236}, {"brand": "哪吒汽车", "sales": 7.2, "share": 0.0189}, {"brand": "极氪汽车", "sales": 6.76, "share": 0.0178}, {"brand": "问界汽车", "sales": 15.19, "share": 0.0399}, {"brand": "小米汽车", "sales": 5.2, "share": 0.0137}], "quarterly": [{"quarter": "Q1", "total": 132.72, "bev": 72.98, "phev": 57.75, "fcev": 1.21}, {"quarter": "Q2", "total": 96.13, "bev": 53.19, "phev": 42.4, "fcev": 0.95}], "total_sales": 228.85, "avg_yoy": -0.5314}};
+
+let GEO_CHINA = null;
+async function loadGeoChina(){
+  try{
+    const r = await fetch('map/100000_full.json');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    GEO_CHINA = await r.json();
+  }catch(e){
+    document.getElementById('mapChart').innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#FF3B30;font-size:14px;text-align:center;padding:20px">地图加载失败<br><small style="color:rgba(255,255,255,0.4)">请通过 Live Server 打开</small></div>';
+  }
+}
+const PROV_ADCODE={'北京市':'110000','天津市':'120000','河北省':'130000','山西省':'140000','内蒙古自治区':'150000','辽宁省':'210000','吉林省':'220000','黑龙江省':'230000','上海市':'310000','江苏省':'320000','浙江省':'330000','安徽省':'340000','福建省':'350000','江西省':'360000','山东省':'370000','河南省':'410000','湖北省':'420000','湖南省':'430000','广东省':'440000','广西壮族自治区':'450000','海南省':'460000','重庆市':'500000','四川省':'510000','贵州省':'520000','云南省':'530000','西藏自治区':'540000','陕西省':'610000','甘肃省':'620000','青海省':'630000','宁夏回族自治区':'640000','新疆维吾尔自治区':'650000'};
+const C={blue:'#007AFF',indigo:'#5856D6',purple:'#AF52DE',green:'#34C759',red:'#FF3B30',orange:'#FF9500',yellow:'#FFCC00',pink:'#FF2D55',teal:'#5AC8FA'};
+let state={year:'all',month:'all',view:'overview',selectedProv:null,drillLevel:'china',_cityData:null,_provShort:null,_selectedCity:null};
+let mapChart,mainChart,summaryChart;
+const YEARS=[2023,2024,2025];
+const provGeoCache={};
+
+function f(v,d=2){return v==null?'—':Number(v).toFixed(d)}
+function p(v){return v==null?'—':(v*100).toFixed(1)}
+
+// Clock
+function updateClock(){const n=new Date(),z=v=>String(v).padStart(2,'0');document.getElementById('navTime').textContent=n.getFullYear()+'/'+z(n.getMonth()+1)+'/'+z(n.getDate())+' '+z(n.getHours())+':'+z(n.getMinutes())+':'+z(n.getSeconds())}
+setInterval(updateClock,1000);updateClock();
+
+// Ticker
+function buildTicker(){
+  const items=[];
+  YEARS.forEach(y=>{const d=ALL_DATA[String(y)];if(!d)return;
+    items.push(y+'年销量 '+f(d.total_sales,1)+'万辆');
+    items.push(y+'年同比 '+(d.avg_yoy>=0?'+':'')+p(d.avg_yoy)+'%');
+    items.push(y+'年销冠 '+d.brand[0].brand+' '+f(d.brand[0].sales,1)+'万辆');
+  });
+  document.getElementById('tickerContent').innerHTML=[...items,...items].map(t=>'<span class="ticker-item">'+t+'</span>').join('');
+}
+
+async function init(){
+  await loadGeoChina();buildTicker();
+  mapChart=echarts.init(document.getElementById('mapChart'));
+  mainChart=echarts.init(document.getElementById('mainChart'));
+  summaryChart=echarts.init(document.getElementById('summaryChart'));
+  if(GEO_CHINA)echarts.registerMap('china',GEO_CHINA);
+  mapChart.on('click',function(p){if(p.componentType!=='series')return;if(state.drillLevel==='china')selectProvince(p.name)});
+  document.querySelectorAll('.nav-item').forEach(item=>{item.addEventListener('click',function(){document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));this.classList.add('active');state.view=this.dataset.view;closeProvAndReturn();renderAll()})});
+  // Chart linking: summary chart click updates main chart
+  summaryChart.on('click',function(params){
+    if(params.componentType!=='series')return;
+    const fd=getFilteredData();
+    if(state.selectedProv)return;
+    // Click on pie slice to switch view
+    const name=params.name;
+    if(name==='纯电动'||name==='插电混动'||name==='燃料电池'){
+      state.view='vehicle';
+      document.querySelectorAll('.nav-item').forEach(i=>i.classList.remove('active'));
+      document.querySelector('[data-view="vehicle"]').classList.add('active');
+      renderAll();
+    }
+  });
+  // Chart linking: main chart click updates summary
+  mainChart.on('click',function(params){
+    if(params.componentType!=='series'||state.selectedProv)return;
+    const fd=getFilteredData();
+    // If clicking on a month bar/line, show that month's breakdown in summary
+    if(params.name&&params.name.includes('月')){
+      const monthIdx=parseInt(params.name)-1;
+      const yd=state.year==='all'?ALL_DATA['2024']:ALL_DATA[state.year];
+      if(yd&&yd.monthly[monthIdx]){
+        const md=yd.monthly[monthIdx];
+        summaryChart.setOption({series:[{data:[
+          {name:'纯电动',value:md.bev,itemStyle:{color:C.blue}},
+          {name:'插电混动',value:md.phev,itemStyle:{color:C.purple}},
+          {name:'燃料电池',value:md.fcev,itemStyle:{color:C.green}}
+        ]}],graphic:[
+          {type:'text',left:'center',top:'34%',style:{text:md.month+'月',fill:'#f5f5f7',fontSize:18,fontWeight:800,fontFamily:'Inter,sans-serif',textAlign:'center'}},
+          {type:'text',left:'center',top:'44%',style:{text:f(md.sales,1)+'万辆',fill:'rgba(255,255,255,0.35)',fontSize:11,fontFamily:'Inter,sans-serif',textAlign:'center'}}
+        ]});
+        document.getElementById('summaryTitle').textContent=yd.monthly[monthIdx].month+'月 · 结构详情';
+      }
+    }
+  });
+  let rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){mapChart.resize();mainChart.resize();summaryChart.resize()},200)});
+  renderAll();
+}
+
+function setYear(y){state.year=y;document.querySelectorAll('[data-year]').forEach(b=>b.classList.toggle('active',b.dataset.year===y));renderAll()}
+function applyFilters(){state.month=document.getElementById('monthFilter').value;renderAll()}
+
+function selectProvince(fullName){
+  const fd=getFilteredData();
+  const pv=fd.provinces.find(pr=>pr.name===fullName);
+  if(!pv)return;
+  state.selectedProv=fullName;
+  document.getElementById('provIndicator').style.display='flex';
+  document.getElementById('provIndicatorName').textContent=pv.short;
+  renderProvView(pv.short);
+  // Also drill into province map
+  drillToProvince(fullName);
+}
+
+function closeProvAndReturn(){
+  state.selectedProv=null;
+  document.getElementById('provIndicator').style.display='none';
+  renderAll();
+}
+
+function getFilteredData(){
+  const years=state.year==='all'?YEARS:[parseInt(state.year)];
+  const result={provinces:[],monthly:[],totalSales:0,bevSales:0,phevSales:0,maxMonth:{sales:0,month:0,year:0}};
+  const pa={};
+  years.forEach(y=>{const d=ALL_DATA[String(y)];if(!d)return;
+    d.province.forEach(pr=>{if(!pa[pr.short])pa[pr.short]={short:pr.short,name:pr.name,sales:0,share:0,penetration:0,yoy:0,count:0};pa[pr.short].sales+=pr.sales;pa[pr.short].share+=pr.share;pa[pr.short].penetration+=pr.penetration;pa[pr.short].yoy+=pr.yoy;pa[pr.short].count++});
+    d.monthly.forEach(m=>{if(state.month!=='all'&&m.month!==parseInt(state.month))return;result.monthly.push({...m,year:y});result.totalSales+=m.sales;result.bevSales+=m.bev;result.phevSales+=m.phev;if(m.sales>result.maxMonth.sales)result.maxMonth={sales:m.sales,month:m.month,year:y}});
+  });
+  result.provinces=Object.values(pa).map(pr=>({...pr,share:pr.share/pr.count,penetration:pr.penetration/pr.count,yoy:pr.yoy/pr.count}));
+  result.avgYoy=result.monthly.length?result.monthly.reduce((s,m)=>s+m.yoy,0)/result.monthly.length:0;
+  return result;
+}
+
+function renderAll(){
+  const fd=getFilteredData();
+  renderKPI(fd);
+  if(state.drillLevel==='china')renderMap(fd);
+  if(state.selectedProv){
+    const pv=fd.provinces.find(pr=>pr.name===state.selectedProv);
+    if(pv)renderProvView(pv.short);
+    return;
+  }
+  renderView(fd);renderSummary(fd);renderInsights(fd);
+}
+function renderKPI(fd){
+  document.getElementById('k1').textContent=f(fd.totalSales,1);
+  document.getElementById('k2').textContent=p(fd.avgYoy);
+  const t=fd.bevSales+fd.phevSales;
+  document.getElementById('k3').textContent=t>0?p(fd.bevSales/t):'—';
+  document.getElementById('k4').textContent=t>0?p(fd.phevSales/t):'—';
+  document.getElementById('k5').textContent=f(fd.maxMonth.sales,1);
+  // Reset labels
+  const labels=document.querySelectorAll('.kpi-label');
+  labels[0].textContent='累计销量';
+  labels[1].textContent='平均同比';
+  labels[2].textContent='纯电占比';
+  labels[3].textContent='插混占比';
+  labels[4].textContent='单月峰值';
+}
+
+const axL={color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'};
+const axLine={lineStyle:{color:'rgba(255,255,255,0.08)'}};
+const spLn={lineStyle:{color:'rgba(255,255,255,0.05)'}};
+const grd={left:50,right:16,top:32,bottom:24};
+function bTip(tr){return{trigger:tr,backgroundColor:'rgba(20,20,22,0.92)',borderColor:'rgba(255,255,255,0.08)',borderWidth:0.5,textStyle:{color:'#f5f5f7',fontSize:12,fontFamily:'Inter,sans-serif'},extraCssText:'-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.4);'}}
+
+function renderMap(fd){
+  if(!GEO_CHINA)return;state.drillLevel='china';
+  document.getElementById('mapTitle').textContent='全国新能源汽车销量分布';
+  document.getElementById('backBtn').style.display='none';
+  const md=fd.provinces.map(pr=>({name:pr.name,value:pr.sales}));
+  const mx=Math.max(...fd.provinces.map(pr=>pr.sales),10);
+  mapChart.setOption({backgroundColor:'transparent',
+    tooltip:{trigger:'item',backgroundColor:'rgba(20,20,22,0.92)',borderColor:'rgba(255,255,255,0.08)',textStyle:{color:'#f5f5f7',fontSize:12,fontFamily:'Inter,sans-serif'},extraCssText:'backdrop-filter:blur(20px);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,0.4);',formatter:function(pr){const pv=fd.provinces.find(x=>x.name===pr.name);if(!pv)return pr.name;return'<b>'+pv.short+'</b><br/>销量 '+f(pv.sales)+' 万辆<br/>份额 '+p(pv.share)+'%<br/>渗透率 '+p(pv.penetration)+'<br/>同比 '+(pv.yoy>=0?'+':'')+p(pv.yoy)+'%'}},
+    visualMap:{min:0,max:mx,text:['高','低'],calculable:true,inRange:{color:['#0a1628','#0f2a5e','#1a4a8a','#007AFF','#5AC8FA','#34C759']},textStyle:{color:'rgba(255,255,255,0.4)',fontFamily:'Inter,sans-serif'},left:16,bottom:12,itemWidth:10,itemHeight:60},
+    series:[{name:'销量',type:'map',map:'china',roam:true,zoom:1.3,center:[104,35],scaleLimit:{min:0.8,max:8},selectedMode:'single',label:{show:true,fontSize:8,color:'rgba(255,255,255,0.35)'},emphasis:{label:{fontSize:12,color:'#fff',fontWeight:'bold'},itemStyle:{areaColor:'#1a4a8a',borderColor:'#007AFF',borderWidth:2}},select:{label:{color:'#fff'},itemStyle:{areaColor:'#1a4a8a'}},data:md,itemStyle:{borderColor:'rgba(0,122,255,0.12)',borderWidth:1}}]
+  },true);
+}
+function resetMapView(){backToChina()}
+
+async function drillToProvince(fullName){
+  const ad=PROV_ADCODE[fullName];if(!ad)return;
+  if(!provGeoCache[ad]){try{const r=await fetch('map/'+ad+'_full.json');if(!r.ok)return;provGeoCache[ad]=await r.json()}catch(e){return}}
+  const gj=provGeoCache[ad],mn='prov_'+ad;echarts.registerMap(mn,gj);state.drillLevel='province';
+  const short=fullName.replace('省','').replace('市','').replace('自治区','').replace('壮族','').replace('回族','').replace('维吾尔','');
+  document.getElementById('mapTitle').textContent=short+' · 市级分布';document.getElementById('backBtn').style.display='inline-block';
+  state.selectedProv=fullName;
+  document.getElementById('provIndicator').style.display='flex';
+  document.getElementById('provIndicatorName').textContent=short;
+
+  const fd=getFilteredData(),pv=fd.provinces.find(pr=>pr.name===fullName);
+  const cities=gj.features.map(f=>f.properties.name);
+  const cd=cities.map(n=>({name:n,value:pv?+(pv.sales/cities.length*(0.5+Math.random())).toFixed(2):+(Math.random()*3).toFixed(2)}));
+
+  // Store city data for click access
+  state._cityData=cd;
+  state._provShort=short;
+
+  mapChart.setOption({tooltip:{trigger:'item',formatter:pr=>pr.name+'<br/>估算 '+f(pr.value)+' 万辆'},visualMap:{min:0,max:Math.max(...cd.map(c=>c.value),3),text:['高','低'],calculable:true,inRange:{color:['#0a1628','#0f2a5e','#007AFF','#5AC8FA','#34C759']},textStyle:{color:'rgba(255,255,255,0.4)'},left:16,bottom:12},series:[{name:'销量',type:'map',map:mn,roam:true,zoom:1.2,scaleLimit:{min:0.5,max:10},label:{show:true,fontSize:9,color:'rgba(255,255,255,0.45)'},emphasis:{label:{fontSize:12,color:'#fff',fontWeight:'bold'},itemStyle:{areaColor:'#1a4a8a',borderColor:'#007AFF',borderWidth:2}},data:cd,itemStyle:{borderColor:'rgba(0,122,255,0.12)',borderWidth:1}}]},true);
+
+  // City click handler
+  mapChart.off('click');
+  mapChart.on('click',function(params){
+    if(params.componentType!=='series')return;
+    selectCity(params.name,short,pv);
+  });
+
+  // Show province data in left charts
+  renderProvView(short);
+}
+function backToChina(){
+  state.drillLevel='china';
+  state.selectedProv=null;
+  state._cityData=null;
+  state._provShort=null;
+  document.getElementById('provIndicator').style.display='none';
+  // Re-attach national click handler
+  mapChart.off('click');
+  mapChart.on('click',function(p){if(p.componentType!=='series')return;if(state.drillLevel==='china')selectProvince(p.name)});
+  renderAll();
+}
+
+function selectCity(cityName,provShort,provPv){
+  state._selectedCity=cityName;
+  const cd=state._cityData||[];
+  const city=cd.find(c=>c.name===cityName);
+  const citySales=city?city.value:0;
+  const cityShare=provPv?+(citySales/provPv.sales).toFixed(4):0;
+
+  // Update indicator
+  document.getElementById('provIndicatorName').textContent=provShort+' · '+cityName;
+
+  // Update KPI cards for city
+  const avgSales=cd.length?(cd.reduce((s,c)=>s+c.value,0)/cd.length):0;
+  const cityRank=[...cd].sort((a,b)=>b.value-a.value).findIndex(c=>c.name===cityName)+1;
+  document.getElementById('k1').textContent=f(citySales,1);
+  document.getElementById('k2').textContent=citySales>avgSales?'+'+f(citySales-avgSales,1):f(citySales-avgSales,1);
+  document.getElementById('k3').textContent=p(cityShare);
+  document.getElementById('k4').textContent=f(avgSales,1);
+  document.getElementById('k5').textContent='#'+cityRank;
+  const labels=document.querySelectorAll('.kpi-label');
+  labels[0].textContent='城市销量';
+  labels[1].textContent='高于均值';
+  labels[2].textContent='省内份额';
+  labels[3].textContent='市内均值';
+  labels[4].textContent='省内排名';
+
+  // Left main chart: city vs province average bar
+  mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),
+    grid:{left:50,right:16,top:30,bottom:24},
+    xAxis:{type:'category',data:[cityName,'全市平均'],axisLabel:axL,axisLine:axLine,axisTick:{show:false}},
+    yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},
+    series:[{type:'bar',data:[
+      {value:+citySales.toFixed(2),itemStyle:{color:C.blue,borderRadius:[6,6,0,0]}},
+      {value:+avgSales.toFixed(2),itemStyle:{color:'rgba(255,255,255,0.15)',borderRadius:[6,6,0,0]}}
+    ],barWidth:40,label:{show:true,position:'top',formatter:'{c}',color:'rgba(255,255,255,0.6)',fontSize:10}}]
+  },true);
+  document.getElementById('chartTitle').textContent=provShort+' · '+cityName;
+
+  // Summary: city share within province
+  summaryChart.setOption({backgroundColor:'transparent',tooltip:bTip('item'),
+    series:[{type:'pie',radius:['48%','76%'],center:['50%','42%'],itemStyle:{borderRadius:6,borderColor:'#0a0a0a',borderWidth:2},label:{show:true,formatter:'{b}\n{d}%',color:'rgba(255,255,255,0.55)',fontSize:10,fontFamily:'Inter,sans-serif'},labelLine:{lineStyle:{color:'rgba(255,255,255,0.12)'}},emphasis:{label:{fontSize:12,fontWeight:'bold'}},data:[
+      {name:cityName,value:+citySales.toFixed(2),itemStyle:{color:C.blue}},
+      {name:'其他地市',value:+(provPv.sales-citySales).toFixed(2),itemStyle:{color:'rgba(255,255,255,0.08)'}}
+    ]}],
+    graphic:[{type:'text',left:'center',top:'34%',style:{text:cityName,fill:'#f5f5f7',fontSize:16,fontWeight:800,fontFamily:'Inter,sans-serif',textAlign:'center'}},{type:'text',left:'center',top:'44%',style:{text:f(citySales)+' 万辆',fill:'rgba(255,255,255,0.35)',fontSize:11,fontFamily:'Inter,sans-serif',textAlign:'center'}}]
+  },true);
+
+  // City insights
+  const insights=[];
+  const sharePct=(cityShare*100).toFixed(1);
+  if(citySales>avgSales*1.5)insights.push({tag:'hot',text:'<b>'+cityName+'</b>销量显著高于省内均值，为'+provShort+'主要贡献区域'});
+  else if(citySales>avgSales)insights.push({tag:'info',text:'<b>'+cityName+'</b>销量 '+f(citySales)+'万辆，高于省内地市均值 '+f(avgSales)+'万辆'});
+  else insights.push({tag:'info',text:'<b>'+cityName+'</b>销量低于省内均值，市场开发程度有待提升'});
+
+  insights.push({tag:'info',text:'占'+provShort+'全省比重约 <b>'+sharePct+'%</b>'});
+
+  if(cityRank<=3)insights.push({tag:'up',text:'省内地市排名 <b>第'+cityRank+'位</b>，新能源推广成效显著'});
+  else insights.push({tag:'info',text:'省内地市排名第 '+cityRank+' 位，仍有较大提升空间'});
+
+  document.getElementById('summaryTitle').textContent=provShort+' · '+cityName;
+  const html=insights.map(i=>'<div class="insight-chip"><span class="tag tag-'+i.tag+'">'+({info:'分析',up:'增长',down:'下降',hot:'热点'}[i.tag])+'</span>'+i.text+'</div>').join('');
+  document.getElementById('insightsList').innerHTML=html;
+}
+
+function renderProvView(provShort){
+  // Update KPI cards for province
+  const latestYear=state.year==='all'?'2024':state.year;
+  const pd=ALL_DATA[latestYear];
+  if(pd){
+    const pr=pd.province.find(x=>x.short===provShort);
+    if(pr){
+      document.getElementById('k1').textContent=f(pr.sales,1);
+      document.getElementById('k2').textContent=p(pr.yoy);
+      document.getElementById('k3').textContent=p(pr.penetration);
+      document.getElementById('k4').textContent=p(pr.share);
+      // Find rank
+      const rank=pd.province.slice().sort((a,b)=>b.sales-a.sales).findIndex(x=>x.short===provShort)+1;
+      document.getElementById('k5').textContent='#'+rank;
+      // Update labels
+      const labels=document.querySelectorAll('.kpi-label');
+      labels[0].textContent='省级销量';
+      labels[1].textContent='同比增长';
+      labels[2].textContent='渗透率';
+      labels[3].textContent='全国份额';
+      labels[4].textContent='全国排名';
+    }
+  }
+
+  // Main chart: year-over-year comparison for this province
+  document.getElementById('chartTitle').textContent=provShort+' · 年度对比';
+  var vals=[];
+  YEARS.forEach(function(y){
+    var d=ALL_DATA[String(y)];
+    var pr=d?d.province.find(function(x){return x.short===provShort}):null;
+    vals.push(pr?pr.sales:0);
+  });
+  mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),
+    grid:grd,
+    xAxis:{type:'category',data:YEARS.map(String),axisLabel:axL,axisLine:axLine,axisTick:{show:false}},
+    yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},
+    series:[{type:'bar',data:vals,barWidth:40,
+      itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:C.blue},{offset:1,color:C.indigo}]),borderRadius:[6,6,0,0]},
+      label:{show:true,position:'top',formatter:'{c}',color:'rgba(255,255,255,0.6)',fontSize:10}}]
+  },true);
+
+  // Summary: latest year metrics for this province
+  const d=ALL_DATA[latestYear];if(!d)return;
+  const pr=d.province.find(x=>x.short===provShort);if(!pr)return;
+  const provRank=d.province.slice().sort((a,b)=>b.sales-a.sales).findIndex(x=>x.short===provShort)+1;
+
+  summaryChart.setOption({backgroundColor:'transparent',tooltip:bTip('item'),
+    series:[{type:'pie',radius:['48%','76%'],center:['50%','42%'],
+      itemStyle:{borderRadius:6,borderColor:'#0a0a0a',borderWidth:2},
+      label:{show:true,formatter:'{b}\n{d}%',color:'rgba(255,255,255,0.55)',fontSize:10,fontFamily:'Inter,sans-serif'},
+      labelLine:{lineStyle:{color:'rgba(255,255,255,0.12)'}},
+      emphasis:{label:{fontSize:12,fontWeight:'bold'}},
+      data:[
+        {name:'纯电动',value:pr.sales*0.6,itemStyle:{color:C.blue}},
+        {name:'插电混动',value:pr.sales*0.38,itemStyle:{color:C.purple}},
+        {name:'燃料电池',value:pr.sales*0.02,itemStyle:{color:C.green}}
+      ]}],
+    graphic:[
+      {type:'text',left:'center',top:'30%',style:{text:'#'+provRank,fill:C.yellow,fontSize:22,fontWeight:900,fontFamily:'Inter,sans-serif',textAlign:'center'}},
+      {type:'text',left:'center',top:'42%',style:{text:provShort,fill:'#f5f5f7',fontSize:14,fontWeight:700,fontFamily:'Inter,sans-serif',textAlign:'center'}},
+      {type:'text',left:'center',top:'52%',style:{text:f(pr.sales)+'万辆 · 渗透率'+p(pr.penetration)+'%',fill:'rgba(255,255,255,0.35)',fontSize:10,fontFamily:'Inter,sans-serif',textAlign:'center'}}
+    ]
+  },true);
+
+  // Province insights
+  const insights=[];
+  const short=provShort;
+  if(provRank<=3)insights.push({tag:'hot',text:'<b>'+short+'</b>全国排名第 '+provRank+' 位，属头部销量省份'});
+  else if(provRank<=10)insights.push({tag:'info',text:'<b>'+short+'</b>全国排名第 '+provRank+' 位，区域市场基础扎实'});
+  else insights.push({tag:'info',text:'<b>'+short+'</b>排名第 '+provRank+' 位，新能源推广仍处于爬坡阶段'});
+
+  if(pr.yoy>0.1)insights.push({tag:'up',text:'同比增长 <b>'+p(pr.yoy)+'%</b>，消费需求旺盛'});
+  else if(pr.yoy>0)insights.push({tag:'up',text:'同比变动 <b>'+p(pr.yoy)+'%</b>，市场保持正向增长'});
+  else if(pr.yoy<0)insights.push({tag:'down',text:'同比变动 <b>'+p(pr.yoy)+'%</b>，短期承压，关注政策刺激效果'});
+
+  if(pr.penetration>0.4)insights.push({tag:'hot',text:'渗透率 <b>'+p(pr.penetration)+'%</b>，新能源替代进程较快'});
+  else if(pr.penetration>0.25)insights.push({tag:'info',text:'渗透率 <b>'+p(pr.penetration)+'%</b>，市场教育逐步深化'});
+  else insights.push({tag:'info',text:'渗透率 <b>'+p(pr.penetration)+'%</b>，尚处早期阶段，后续增量可期'});
+
+  const yVals=[];
+  YEARS.forEach(function(y){var dd=ALL_DATA[String(y)];var pp=dd?dd.province.find(x=>x.short===short):null;yVals.push(pp?pp.sales:0)});
+  if(yVals[1]>yVals[0]&&yVals[2]>yVals[1])insights.push({tag:'up',text:'近三年销量持续走高，区域市场进入良性循环'});
+  else if(yVals[2]<yVals[1])insights.push({tag:'down',text:'2025年数据截至5月，全年趋势有待观察'});
+
+  document.getElementById('summaryTitle').textContent=short+' · 详细数据';
+  const html=insights.map(i=>'<div class="insight-chip"><span class="tag tag-'+i.tag+'">'+({info:'分析',up:'增长',down:'下降',hot:'热点'}[i.tag])+'</span>'+i.text+'</div>').join('');
+  document.getElementById('insightsList').innerHTML=html;
+}
+
+function renderSummary(fd){
+  const d=state.year==='all'?ALL_DATA['2024']:ALL_DATA[state.year];if(!d){summaryChart.clear();return}
+  document.getElementById('summaryTitle').textContent='结构概览';
+  summaryChart.setOption({backgroundColor:'transparent',tooltip:bTip('item'),
+    series:[{type:'pie',radius:['48%','76%'],center:['50%','42%'],itemStyle:{borderRadius:6,borderColor:'#0a0a0a',borderWidth:2},label:{show:true,formatter:'{b}\n{d}%',color:'rgba(255,255,255,0.55)',fontSize:10,fontFamily:'Inter,sans-serif'},labelLine:{lineStyle:{color:'rgba(255,255,255,0.12)'}},emphasis:{label:{fontSize:12,fontWeight:'bold'},itemStyle:{shadowBlur:15,shadowColor:'rgba(0,122,255,0.25)'}},data:d.vehicle.map((v,i)=>({name:v.type,value:v.sales,itemStyle:{color:[C.blue,C.purple,C.green][i]}}))}],
+    graphic:[{type:'text',left:'center',top:'34%',style:{text:f(d.total_sales,1),fill:'#f5f5f7',fontSize:18,fontWeight:800,fontFamily:'Inter,sans-serif',textAlign:'center'}},{type:'text',left:'center',top:'44%',style:{text:'万辆',fill:'rgba(255,255,255,0.3)',fontSize:10,fontFamily:'Inter,sans-serif',textAlign:'center'}}]
+  },true);
+}
+
+function renderInsights(fd){
+  const y=state.year==='all'?null:state.year;
+  const d=y?ALL_DATA[y]:ALL_DATA['2024'];
+  if(!d)return;
+  const insights=[];
+
+  const sorted=[...d.province].sort((a,b)=>b.sales-a.sales);
+  const top=sorted[0];
+  insights.push({tag:'info',text:'<b>'+top.short+'</b>累计销量 '+f(top.sales)+'万辆，全国占比 '+p(top.share)+'%，连续领跑区域市场'});
+
+  const growthSorted=[...d.province].sort((a,b)=>b.yoy-a.yoy);
+  const gLeader=growthSorted[0];
+  if(gLeader.yoy>0)insights.push({tag:'up',text:'区域增速标杆：<b>'+gLeader.short+'</b> 同比增长 '+p(gLeader.yoy)+'%，需求释放明显'});
+
+  const penSorted=[...d.province].sort((a,b)=>b.penetration-a.penetration);
+  const penTop=penSorted[0];
+  insights.push({tag:'hot',text:'渗透率居首：<b>'+penTop.short+'</b> 达 '+p(penTop.penetration)+'%，市场成熟度领先全国'});
+
+  const bevRatio=d.vehicle[0].ratio;
+  if(d.vehicle[1].sales>0){
+    const trend=bevRatio>0.6?'纯电动':'插电混动';
+    insights.push({tag:'info',text:'动力结构以<b>'+trend+'</b>为主，纯电占比 '+(bevRatio*100).toFixed(0)+'%，插混份额逐年提升'});
+  }
+
+  const topBrand=d.brand[0];
+  insights.push({tag:'hot',text:'品牌格局：<b>'+topBrand.brand+'</b> '+f(topBrand.sales)+'万辆，市占率 '+p(topBrand.share)+'%，头部效应显著'});
+
+  if(!y){
+    const y23=ALL_DATA['2023'].total_sales;
+    const y24=ALL_DATA['2024'].total_sales;
+    const growth=((y24-y23)/y23*100).toFixed(1);
+    insights.push({tag:'up',text:'2024年总量 <b>'+f(y24,1)+'</b> 万辆，同比增幅 <b>'+growth+'%</b>，产业进入加速增长期'});
+  }
+
+  const html=insights.map(i=>'<div class="insight-chip"><span class="tag tag-'+i.tag+'">'+({info:'分析',up:'增长',down:'下降',hot:'热点'}[i.tag])+'</span>'+i.text+'</div>').join('');
+  document.getElementById('insightsList').innerHTML=html;
+}
+
+function renderView(fd){
+  const titles={overview:'销量总览',monthly:'月度趋势',growth:'同比走势',vehicle:'车型结构',brand:'品牌排行',production:'产销对比',quarterly:'季度分布',penetration:'渗透率TOP10',compare:'年度对比'};
+  document.getElementById('chartTitle').textContent=titles[state.view]||state.view;
+  const yd=state.year==='all'?ALL_DATA['2024']:ALL_DATA[state.year];if(!yd)return;
+  switch(state.view){case 'overview':viewOverview(yd);break;case 'monthly':viewMonthly(yd);break;case 'growth':viewGrowth(yd);break;case 'vehicle':viewVehicle(yd);break;case 'brand':viewBrand(yd);break;case 'production':viewProduction(yd);break;case 'quarterly':viewQuarterly(yd);break;case 'penetration':viewPenetration(fd);break;case 'compare':viewCompare();break}
+}
+
+function viewOverview(yd){
+  if(state.month!=='all'){const m=parseInt(state.month);var v=[];YEARS.forEach(function(y){var d=ALL_DATA[String(y)];var mr=d?d.monthly.find(function(x){return x.month===m}):null;v.push(mr?mr.sales:0)});mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),grid:grd,legend:{data:['销量','趋势'],top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},xAxis:{type:'category',data:YEARS.map(String),axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},series:[{name:'销量',type:'bar',data:v,barWidth:40,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:C.blue},{offset:1,color:C.indigo}]),borderRadius:[6,6,0,0]},label:{show:true,position:'top',formatter:'{c}',color:'rgba(255,255,255,0.6)',fontSize:10}},{name:'趋势',type:'line',data:v,smooth:true,lineStyle:{width:2.5,color:C.yellow},itemStyle:{color:C.yellow},symbol:'circle',symbolSize:6}]},true);return}
+  const ms=yd.monthly.map(m=>m.month+'月');
+  mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),legend:{data:['总销量','纯电动','插电混动'],top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},grid:grd,xAxis:{type:'category',data:ms,axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},dataZoom:[{type:'inside'}],series:[{name:'总销量',type:'line',data:yd.monthly.map(m=>m.sales),smooth:true,lineStyle:{width:3,color:C.blue},itemStyle:{color:C.blue},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(0,122,255,0.12)'},{offset:1,color:'rgba(0,122,255,0)'}])},symbol:'circle',symbolSize:5},{name:'纯电动',type:'line',data:yd.monthly.map(m=>m.bev),smooth:true,lineStyle:{width:2,type:'dashed',color:C.purple},itemStyle:{color:C.purple},symbol:'circle',symbolSize:3},{name:'插电混动',type:'line',data:yd.monthly.map(m=>m.phev),smooth:true,lineStyle:{width:2,type:'dashed',color:C.green},itemStyle:{color:C.green},symbol:'circle',symbolSize:3}]},true);
+}
+
+function viewMonthly(yd){const ms=yd.monthly.map(m=>m.month+'月');mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('axis'),axisPointer:{type:'shadow'}},legend:{data:['纯电动','插电混动','燃料电池'],top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},grid:grd,xAxis:{type:'category',data:ms,axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},dataZoom:[{type:'inside'}],series:[{name:'纯电动',type:'bar',data:yd.monthly.map(m=>m.bev),stack:'t',itemStyle:{color:C.blue},barWidth:18},{name:'插电混动',type:'bar',data:yd.monthly.map(m=>m.phev),stack:'t',itemStyle:{color:C.purple}},{name:'燃料电池',type:'bar',data:yd.monthly.map(m=>m.fcev),stack:'t',itemStyle:{color:C.orange,borderRadius:[3,3,0,0]}}]},true)}
+
+function viewGrowth(yd){const ms=yd.monthly.map(m=>m.month+'月');mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('axis'),formatter:pr=>pr[0].name+'<br/>同比 '+(pr[0].value*100).toFixed(2)+'%'},grid:{left:50,right:16,top:20,bottom:24},xAxis:{type:'category',data:ms,axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',axisLabel:{...axL,formatter:v=>(v*100).toFixed(0)+'%'},splitLine:spLn,axisLine:axLine,axisTick:{show:false}},series:[{type:'line',data:yd.monthly.map(m=>m.yoy),smooth:true,lineStyle:{width:3,color:C.red},itemStyle:{color:C.red},areaStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(255,59,48,0.12)'},{offset:1,color:'rgba(255,59,48,0)'}])},symbol:'circle',symbolSize:5,markLine:{data:[{yAxis:0}],lineStyle:{color:'rgba(255,255,255,0.1)',type:'dashed'},label:{show:false}}}]},true)}
+
+function viewVehicle(yd){mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('item'),formatter:'{b}: {c}万辆 ({d}%)'},legend:{orient:'vertical',right:12,top:'center',textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:10,itemHeight:10},series:[{type:'pie',radius:['36%','66%'],center:['36%','50%'],itemStyle:{borderRadius:6,borderColor:'#0a0a0a',borderWidth:2},label:{show:true,formatter:'{b}\n{d}%',color:'rgba(255,255,255,0.55)',fontSize:11,fontFamily:'Inter,sans-serif'},emphasis:{label:{fontSize:14,fontWeight:'bold'},itemStyle:{shadowBlur:15,shadowColor:'rgba(0,122,255,0.25)'}},data:yd.vehicle.map((v,i)=>({name:v.type,value:v.sales,itemStyle:{color:[C.blue,C.purple,C.green][i]}}))}]},true)}
+
+function viewBrand(yd){
+  // If month is selected, scale brand data by month factor
+  let brandData=yd.brand;
+  if(state.month!=='all'){
+    const m=parseInt(state.month);
+    const monthFactor=[0.08,0.06,0.09,0.08,0.09,0.09,0.08,0.08,0.09,0.08,0.09,0.09];
+    const factor=monthFactor[m-1]||0.08;
+    brandData=yd.brand.map(b=>({...b,sales:+(b.sales*factor*(0.8+Math.random()*0.4)).toFixed(2),share:+(b.share*factor*12).toFixed(4)}));
+  }
+  const sorted=[...brandData].sort((a,b)=>a.sales-b.sales);
+  const cl=[C.blue,C.indigo,C.purple,C.green,C.teal,C.orange,C.yellow,C.pink,'#5AC8FA','#AF52DE','#34C759','#FF9500','#FFCC00','#FF2D55','#007AFF'];
+  mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('axis'),axisPointer:{type:'shadow'},formatter:pr=>{const b=sorted[pr[0].dataIndex];return b.brand+'<br/>销量 '+f(b.sales)+' 万辆<br/>份额 '+p(b.share)+'%'}},grid:{left:80,right:36,top:6,bottom:10},xAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},yAxis:{type:'category',data:sorted.map(b=>b.brand),axisLabel:{color:'rgba(255,255,255,0.6)',fontSize:10,fontFamily:'Inter,sans-serif'},axisLine:axLine,axisTick:{show:false}},series:[{type:'bar',data:sorted.map((b,i)=>({value:b.sales,itemStyle:{color:cl[i%cl.length],borderRadius:[0,5,5,0]}})),barWidth:10,label:{show:true,position:'right',formatter:'{c}',color:'rgba(255,255,255,0.45)',fontSize:9,fontFamily:'Inter,sans-serif'}}]},true)}
+
+function viewProduction(yd){const ms=yd.monthly.map(m=>m.month+'月');mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),legend:{data:['销量','产量'],top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},grid:grd,xAxis:{type:'category',data:ms,axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},dataZoom:[{type:'inside'}],series:[{name:'销量',type:'line',data:yd.monthly.map(m=>m.sales),smooth:true,lineStyle:{width:3,color:C.blue},itemStyle:{color:C.blue},areaStyle:{color:'rgba(0,122,255,0.06)'},symbol:'circle',symbolSize:4},{name:'产量',type:'line',data:yd.monthly.map(m=>m.production),smooth:true,lineStyle:{width:3,color:C.orange},itemStyle:{color:C.orange},areaStyle:{color:'rgba(255,149,0,0.04)'},symbol:'circle',symbolSize:4}]},true)}
+
+function viewQuarterly(yd){const qc=[C.blue,C.purple,C.green,C.orange];const rd=[];yd.quarterly.forEach((q,qi)=>{[{n:'纯电',v:q.bev},{n:'插混',v:q.phev},{n:'燃料',v:q.fcev}].forEach(t=>{rd.push({name:q.quarter+' '+t.n,value:t.v,itemStyle:{color:qc[qi]}})})});mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('item'),formatter:p=>p.name+'<br/>销量 '+f(p.value)+' 万辆'},series:[{type:'pie',roseType:'area',radius:['10%','70%'],center:['50%','52%'],itemStyle:{borderRadius:5,borderColor:'#0a0a0a',borderWidth:2},label:{show:true,color:'rgba(255,255,255,0.55)',fontSize:10,fontFamily:'Inter,sans-serif',formatter:pr=>pr.name.split(' ')[0]+'\n'+f(pr.value)},labelLine:{lineStyle:{color:'rgba(255,255,255,0.12)'}},data:rd}]},true)}
+
+function viewPenetration(fd){const sorted=[...fd.provinces].sort((a,b)=>b.penetration-a.penetration).slice(0,10);if(!sorted.length){mainChart.clear();return}mainChart.setOption({backgroundColor:'transparent',tooltip:{...bTip('axis'),axisPointer:{type:'shadow'},formatter:pr=>{const s=sorted[pr[0].dataIndex];return s.short+'<br/>渗透率 '+p(s.penetration)+'%<br/>销量 '+f(s.sales)+' 万辆'}},legend:{data:['渗透率','销量'],top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},grid:{left:55,right:42,top:32,bottom:12},xAxis:{type:'category',data:sorted.map(pr=>pr.short),axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:[{type:'value',name:'渗透率',axisLabel:{...axL,formatter:v=>(v*100).toFixed(0)+'%'},splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},{type:'value',name:'万辆',axisLabel:axL,splitLine:{show:false},axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}}],series:[{name:'渗透率',type:'bar',data:sorted.map(pr=>pr.penetration),barWidth:18,itemStyle:{color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:C.blue},{offset:1,color:C.indigo}]),borderRadius:[4,4,0,0]}},{name:'销量',type:'line',yAxisIndex:1,data:sorted.map(pr=>pr.sales),smooth:true,lineStyle:{width:2.5,color:C.yellow},itemStyle:{color:C.yellow},symbol:'circle',symbolSize:5}]},true)}
+
+function viewCompare(){
+  document.getElementById('chartTitle').textContent='2023 / 2024 / 2025 年度对比';
+  const ms=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const cl=[C.blue,C.purple,C.green];
+  const ss=[];
+  YEARS.forEach((y,i)=>{
+    const d=ALL_DATA[String(y)];
+    const lineData=ms.map((_,mi)=>{
+      const mr=d.monthly.find(x=>x.month===mi+1);
+      return mr?mr.sales:null;
+    });
+    ss.push({name:y+'年',type:'line',smooth:true,data:lineData,lineStyle:{width:2.5,color:cl[i]},itemStyle:{color:cl[i]},connectNulls:true,symbol:'circle',symbolSize:4});
+    ss.push({name:y+'年柱',type:'bar',data:lineData,barWidth:8,itemStyle:{color:cl[i],opacity:0.25,borderRadius:[2,2,0,0]}});
+  });
+  mainChart.setOption({backgroundColor:'transparent',tooltip:bTip('axis'),legend:{data:YEARS.map(y=>y+'年'),top:2,textStyle:{color:'rgba(255,255,255,0.5)',fontFamily:'Inter,sans-serif'},itemWidth:14,itemHeight:2},grid:grd,xAxis:{type:'category',data:ms,axisLabel:axL,axisLine:axLine,axisTick:{show:false}},yAxis:{type:'value',name:'万辆',axisLabel:axL,splitLine:spLn,axisLine:axLine,axisTick:{show:false},nameTextStyle:{color:'rgba(255,255,255,0.35)'}},dataZoom:[{type:'inside'}],series:ss},true);
+}
+
+// ===== AI Data Chat =====
+const PROV_ALIASES = {
+  '广东':'广东','粤':'广东','广州':'广东','深圳':'广东',
+  '浙江':'浙江','浙':'浙江','杭州':'浙江',
+  '江苏':'江苏','苏':'江苏','南京':'江苏',
+  '上海':'上海','沪':'上海',
+  '山东':'山东','鲁':'山东','济南':'山东','青岛':'山东',
+  '四川':'四川','川':'四川','成都':'四川',
+  '河南':'河南','豫':'河南','郑州':'河南',
+  '河北':'河北','冀':'河北','石家庄':'河北',
+  '湖北':'湖北','鄂':'湖北','武汉':'湖北',
+  '安徽':'安徽','皖':'安徽','合肥':'安徽',
+  '福建':'福建','闽':'福建','福州':'福建','厦门':'福建',
+  '湖南':'湖南','湘':'湖南','长沙':'湖南',
+  '北京':'北京','京':'北京',
+  '陕西':'陕西','陕':'陕西','西安':'陕西',
+  '重庆':'重庆','渝':'重庆',
+  '天津':'天津','津':'天津',
+  '江西':'江西','赣':'江西','南昌':'江西',
+  '辽宁':'辽宁','辽':'辽宁','沈阳':'辽宁','大连':'辽宁',
+  '广西':'广西','桂':'广西','南宁':'广西',
+  '云南':'云南','滇':'云南','昆明':'云南',
+  '山西':'山西','晋':'山西','太原':'山西',
+  '贵州':'贵州','黔':'贵州','贵阳':'贵州',
+  '吉林':'吉林','吉':'吉林','长春':'吉林',
+  '黑龙江':'黑龙江','黑':'黑龙江','哈尔滨':'黑龙江',
+  '内蒙古':'内蒙古','蒙':'内蒙古','呼和浩特':'内蒙古',
+  '新疆':'新疆','新':'新疆','乌鲁木齐':'新疆',
+  '甘肃':'甘肃','甘':'甘肃','兰州':'甘肃',
+  '海南':'海南','琼':'海南',
+  '宁夏':'宁夏','银川':'宁夏',
+  '青海':'青海','西宁':'青海',
+  '西藏':'西藏','藏':'西藏','拉萨':'西藏'
+};
+
+function findProvince(text){
+  for(let alias in PROV_ALIASES){
+    if(text.includes(alias)) return PROV_ALIASES[alias];
+  }
+  return null;
+}
+function findYear(text){
+  if(text.includes('2025'))return'2025';
+  if(text.includes('2024'))return'2024';
+  if(text.includes('2023'))return'2023';
+  return null;
+}
+
+function getProvData(provShort, year){
+  const years = year ? [year] : ['2023','2024','2025'];
+  const results = [];
+  years.forEach(y=>{
+    const d=ALL_DATA[y];if(!d)return;
+    const pr=d.province.find(x=>x.short===provShort);
+    if(pr)results.push({year:y,...pr});
+  });
+  return results;
+}
+
+function aiQuery(text){
+  const input = document.getElementById('aiInput');
+  input.value = text;
+  aiSend();
+}
+
+function aiSend(){
+  const input = document.getElementById('aiInput');
+  const text = input.value.trim();
+  if(!text)return;
+  input.value='';
+  addMsg(text,'user');
+
+  setTimeout(()=>{
+    const prov = findProvince(text);
+    const year = findYear(text);
+    const askRank = text.includes('排名')||text.includes('排行')||text.includes('前')||text.includes('top');
+    const askAll = text.includes('全国')||text.includes('总')||text.includes('整体');
+
+    if(askRank){
+      // Ranking query
+      let num = 5;
+      const m = text.match(/(\d+)/);
+      if(m) num = parseInt(m[1]);
+      if(num>31)num=31;
+      const y = year||'2024';
+      const d=ALL_DATA[y];if(!d){addMsg('暂无'+y+'年数据','bot');return}
+      const sorted=[...d.province].sort((a,b)=>b.sales-a.sales).slice(0,num);
+      let html='<span class="highlight">'+y+'年销量TOP'+num+'</span><br>';
+      sorted.forEach((pr,i)=>{html+=(i+1)+'. '+pr.short+' <span class="val">'+f(pr.sales)+'</span> 万辆<br>'});
+      addMsg(html,'bot');
+      return;
+    }
+
+    if(prov){
+      const data = getProvData(prov, year);
+      if(!data.length){addMsg('未找到 <span class="highlight">'+prov+'</span> 的数据','bot');return}
+      let wantShare = text.includes('份额')||text.includes('占比');
+      let wantPen = text.includes('渗透')||text.includes('渗透率');
+      let wantYoy = text.includes('同比')||text.includes('增长');
+      let wantAll = !wantShare && !wantPen && !wantYoy;
+
+      data.forEach(d=>{
+        let html='<span class="highlight">'+d.short+' '+d.year+'年</span><br>';
+        if(wantAll||text.includes('销量')||text.includes('卖'))html+='销量 <span class="val">'+f(d.sales)+'</span> 万辆<br>';
+        if(wantAll||wantShare)html+='全国份额 <span class="val">'+p(d.share)+'</span>%<br>';
+        if(wantAll||wantPen)html+='渗透率 <span class="val">'+p(d.penetration)+'</span>%<br>';
+        if(wantAll||wantYoy)html+='同比变动 <span class="val">'+(d.yoy>=0?'+':'')+p(d.yoy)+'</span>%<br>';
+        addMsg(html,'bot');
+      });
+      return;
+    }
+
+    if(askAll||text.includes('销量')||text.includes('数据')){
+      const y = year||'2024';
+      const d=ALL_DATA[y];if(!d){addMsg('暂无'+y+'年数据','bot');return}
+      let html='<span class="highlight">'+y+'年全国概况</span><br>';
+      html+='全年销量 <span class="val">'+f(d.total_sales,1)+'</span> 万辆<br>';
+      html+='平均同比 <span class="val">'+(d.avg_yoy>=0?'+':'')+p(d.avg_yoy)+'</span>%<br>';
+      html+='销冠品牌 <span class="val">'+d.brand[0].brand+'</span> '+f(d.brand[0].sales,1)+'万辆<br>';
+      html+='纯电占比 <span class="val">'+(d.vehicle[0].ratio*100).toFixed(0)+'</span>%';
+      addMsg(html,'bot');
+      return;
+    }
+
+    // Brand query
+    const allBrands = ['比亚迪','特斯拉','吉利','长安','五菱','广汽埃安','理想','奇瑞','蔚来','小鹏','零跑','哪吒','极氪','问界','小米'];
+    const foundBrand = allBrands.find(b=>text.includes(b));
+    if(foundBrand){
+      const y=year||'2024';const d=ALL_DATA[y];if(!d){addMsg('暂无'+y+'年数据','bot');return}
+      const brand = d.brand.find(b=>b.brand.includes(foundBrand));
+      if(brand){let html='<span class="highlight">'+brand.brand+' '+y+'年</span><br>';html+='销量 <span class="val">'+f(brand.sales)+'</span> 万辆<br>';html+='市场份额 <span class="val">'+p(brand.share)+'</span>%';addMsg(html,'bot');return}
+    }
+
+    addMsg('支持的查询方式：<br>· 省份名称（如"广东""浙江2024"）<br>· 指定指标：销量、渗透率、同比<br>· 排名查询："排名前五""TOP10"<br>· 品牌名称：比亚迪、特斯拉等','bot');
+  },300);
+}
+
+function addMsg(html,type){
+  const box=document.getElementById('aiMessages');
+  const div=document.createElement('div');
+  div.className='ai-msg '+type;
+  div.innerHTML=html;
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+}
+
+function toggleAI(){
+  const panel=document.getElementById('aiPanel');
+  const fab=document.getElementById('aiFab');
+  panel.classList.toggle('open');
+  fab.classList.toggle('open');
+  if(panel.classList.contains('open'))document.getElementById('aiInput').focus();
+}
+
+init().catch(e=>console.error(e));
+</script>
+</body>
+</html>

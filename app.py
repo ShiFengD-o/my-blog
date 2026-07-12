@@ -9,7 +9,10 @@ import json
 import glob
 from datetime import datetime
 
-app = Flask(__name__)
+app = Flask(__name__,
+    static_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static'),
+    template_folder=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
+)
 
 # ============================================================
 # Blog Posts Data (in production, use a database)
