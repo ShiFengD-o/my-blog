@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set active = "projects" %}
+{% block title %}实战项目{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: calc(var(--nav-height) + 4rem);">
+ <div class="section-kicker">// 项目展示</div>
+ <h2 class="section-title fade-up">实战项目</h2>
+ <p class="section-desc fade-up">每一个项目都是一次从零到一的探索，点击查看详情和源码。</p>
+ <div class="project-grid">
+ {% for proj in projects %}
+ <div class="card project-card fade-up">
+ <div class="project-img"><img src="{{ proj.image }}" alt="{{ proj.title }}" loading="lazy"></div>
+ <h3>{{ proj.title }}</h3>
+ <p class="project-desc">{{ proj.desc }}</p>
+ <div class="tech-tags">
+ {% for t in proj.tech %}<span class="tech-tag">{{ t }}</span>{% endfor %}
+ </div>
+ {% if proj.demo_url %}
+ <a href="{{ proj.demo_url }}" target="_blank" class="btn btn-accent btn-sm" style="margin-top:1rem"> 查看 Demo</a>
+ {% endif %}
+ </div>
+ {% endfor %}
+ </div>
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}404 - 页面未找到{% endblock %}
+{% block content %}
+<section class="section" style="padding-top:calc(var(--nav-height)+4rem); min-height:60vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+ <h1 style="font-size:6rem; font-weight:700; background:var(--gradient-primary); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">404</h1>
+ <p style="font-size:1.2rem; color:var(--text-secondary); margin:1rem 0 2rem;">这个页面走丢了……也许它去调试代码了 </p>
+ <a href="/" class="btn btn-primary">回到首页 →</a>
+</section>
+{% endblock %}

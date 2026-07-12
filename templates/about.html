@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% set active = "about" %}
+{% block title %}关于我{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: calc(var(--nav-height) + 4rem);">
+ <div class="section-label">// 关于我</div>
+ <h2 class="section-title fade-up">一个不断进化的开发者</h2>
+ <div class="about-grid">
+ <div class="about-text fade-up">
+ <p>你好！我是一个热爱折腾的技术人。从数据分析起步，一路进化到 AI Agent 开发。</p>
+ <p>高中的时候对编程产生了浓厚的兴趣，但因为身体原因高考成绩不理想。大一入学"人工智能技术应用"专业时，一度觉得前途一片黑暗，完全不知道这跟人工智能有什么关系。</p>
+ <p>感谢大一的老师们和朋友们的引导，我开始自学数据分析，画出第一张数据图表时的成就感让我找到了方向。从 pandas 到 sklearn，从 TensorFlow 到 YOLO，从 Flask 全栈到 AI Agent——每一步都在进化。</p>
+ <p>到现在，我已经能完整地架构一个项目，接了很多单子，做了很多项目。这些经验如果不记录下来，就太可惜了。</p>
+ <p>所以，这个博客诞生了。</p>
+ <blockquote>「先跑起来，再优化。」—— 这是我写代码的哲学，也是我写博客的态度。</blockquote>
+ </div>
+ <div class="fade-up">
+ <h3 class="about-subtitle">技能树</h3>
+ <div class="skill-bars">
+ <div class="skill-bar">
+ <div class="skill-label"><span>Python 全栈</span><span>95%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:95%"></div></div>
+ </div>
+ <div class="skill-bar">
+ <div class="skill-label"><span>AI / Agent 开发</span><span>85%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:85%"></div></div>
+ </div>
+ <div class="skill-bar">
+ <div class="skill-label"><span>数据分析 & 可视化</span><span>90%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:90%"></div></div>
+ </div>
+ <div class="skill-bar">
+ <div class="skill-label"><span>计算机视觉</span><span>75%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:75%"></div></div>
+ </div>
+ <div class="skill-bar">
+ <div class="skill-label"><span>推荐系统</span><span>70%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:70%"></div></div>
+ </div>
+ <div class="skill-bar">
+ <div class="skill-label"><span>前端 (Vue / UniApp)</span><span>65%</span></div>
+ <div class="bar-track"><div class="bar-fill" style="width:65%"></div></div>
+ </div>
+ </div>
+
+ <h3 class="about-subtitle" style="margin-top:2.5rem;">成长轨迹</h3>
+ <div class="timeline">
+ <div class="timeline-item">
+ <div class="time">2024</div>
+ <h4>对编程产生兴趣</h4>
+ <p>高中时期自学 Python，被"几行代码让机器干活"的魅力吸引</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2025 Q1</div>
+ <h4>入学 · 迷茫期</h4>
+ <p>高考失利，进入"人工智能技术应用"专业，一度看不到方向</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2025 Q2</div>
+ <h4>转折 · 自学数据分析</h4>
+ <p>在老师和朋友的引导下开始自学 pandas，画出第一张数据图表</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2025 Q3-Q4</div>
+ <h4>机器学习 & CV 突破</h4>
+ <p>sklearn → TensorFlow → YOLO，完成推荐系统和校园安防项目</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2026 Q1</div>
+ <h4>全栈能力成型</h4>
+ <p>AI 就业服务平台 V1-V7，Flask + Vue + Docker 全链路</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2026 Q2</div>
+ <h4>AI Agent 探索</h4>
+ <p>飞书机器人、Multi-Agent 协作、语音交互系统，开始接项目</p>
+ </div>
+ <div class="timeline-item">
+ <div class="time">2026 Q3</div>
+ <h4>开始写博客</h4>
+ <p>记录成长，分享经验，连接更多同行者</p>
+ </div>
+ </div>
+ </div>
+ </div>
+</section>
+{% endblock %}

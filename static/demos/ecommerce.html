@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商数据分析看板</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Noto Sans SC','PingFang SC',sans-serif;background:#fafafa;color:#262626;padding:1.5rem}
+h1{font-size:1.4rem;font-weight:700;letter-spacing:-0.02em;margin-bottom:0.3rem}
+.subtitle{color:#8c8c8c;font-size:0.85rem;margin-bottom:1.5rem}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.kpi{background:#fff;border:1px solid #f0f0f0;border-radius:12px;padding:1.2rem;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.kpi .label{font-size:0.78rem;color:#8c8c8c;font-weight:500;margin-bottom:0.3rem}
+.kpi .value{font-size:1.6rem;font-weight:700;letter-spacing:-0.02em}
+.kpi .change{font-size:0.75rem;margin-top:0.2rem;font-weight:600}
+.up{color:#16a34a}.down{color:#dc2626}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.chart-card{background:#fff;border:1px solid #f0f0f0;border-radius:12px;padding:1.2rem;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.chart-card h3{font-size:0.9rem;font-weight:600;margin-bottom:0.8rem;color:#434343}
+.chart{width:100%;height:280px}
+.full{grid-column:1/-1}
+@media(max-width:768px){.kpi-row{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+.badge{display:inline-block;padding:0.15rem 0.5rem;border-radius:100px;font-size:0.7rem;font-weight:600;background:#f0ffe0;color:#218c00}
+</style>
+</head>
+<body>
+<h1>📊 电商数据分析看板 <span class="badge">Demo</span></h1>
+<p class="subtitle">模拟数据 · 展示数据分析可视化能力 · ECharts 驱动</p>
+
+<div class="kpi-row">
+  <div class="kpi"><div class="label">总销售额</div><div class="value">¥847.3万</div><div class="change up">↑ 12.5% vs 上月</div></div>
+  <div class="kpi"><div class="label">订单数</div><div class="value">23,847</div><div class="change up">↑ 8.2%</div></div>
+  <div class="kpi"><div class="label">客单价</div><div class="value">¥355</div><div class="change down">↓ 2.1%</div></div>
+  <div class="kpi"><div class="label">转化率</div><div class="value">3.8%</div><div class="change up">↑ 0.5%</div></div>
+</div>
+
+<div class="grid">
+  <div class="chart-card"><h3>📈 月度销售趋势</h3><div class="chart" id="trend"></div></div>
+  <div class="chart-card"><h3>🍩 品类销售占比</h3><div class="chart" id="pie"></div></div>
+  <div class="chart-card"><h3>🗺️ 各省销售额 TOP10</h3><div class="chart" id="bar"></div></div>
+  <div class="chart-card"><h3>⏱️ 24小时订单分布</h3><div class="chart" id="hourly"></div></div>
+</div>
+
+<script>
+const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+// Trend
+echarts.init(document.getElementById('trend')).setOption({
+  tooltip:{trigger:'axis'},legend:{data:['销售额','订单量'],right:10,top:0,textStyle:{fontSize:11}},
+  grid:{left:50,right:20,top:40,bottom:30},
+  xAxis:{type:'category',data:months,axisLabel:{fontSize:11}},
+  yAxis:[{type:'value',name:'万元',axisLabel:{fontSize:11}},{type:'value',name:'单',axisLabel:{fontSize:11}}],
+  series:[
+    {name:'销售额',type:'bar',data:[52,48,61,58,73,82,95,88,76,91,103,120],itemStyle:{color:'#63fe13',borderRadius:[4,4,0,0]}},
+    {name:'订单量',type:'line',yAxisIndex:1,data:[1520,1380,1780,1650,2100,2350,2700,2500,2180,2600,2950,3400],smooth:true,lineStyle:{color:'#262626',width:2},symbol:'circle',symbolSize:6}
+  ]
+});
+// Pie
+echarts.init(document.getElementById('pie')).setOption({
+  tooltip:{trigger:'item',formatter:'{b}: {c}万 ({d}%)'},
+  series:[{type:'pie',radius:['40%','70%'],center:['50%','55%'],
+    data:[{value:280,name:'数码电子'},{value:195,name:'服装鞋帽'},{value:150,name:'食品生鲜'},{value:120,name:'家居日用'},{value:102,name:'美妆个护'}],
+    label:{fontSize:11},itemStyle:{borderRadius:6,borderColor:'#fff',borderWidth:2},
+    color:['#262626','#63fe13','#83ff3b','#bfbfbf','#d9d9d9']
+  }]
+});
+// Bar
+echarts.init(document.getElementById('bar')).setOption({
+  tooltip:{trigger:'axis'},grid:{left:80,right:20,top:10,bottom:30},
+  xAxis:{type:'value',axisLabel:{fontSize:11}},
+  yAxis:{type:'category',data:['四川','湖北','福建','山东','浙江','四川','江苏','上海','广州','北京'].reverse(),axisLabel:{fontSize:11}},
+  series:[{type:'bar',data:[42,48,55,62,68,73,85,92,108,125].reverse(),itemStyle:{color:function(p){return p.dataIndex<3?'#63fe13':'#e5e5e5'},borderRadius:[0,4,4,0]}}]
+});
+// Hourly
+echarts.init(document.getElementById('hourly')).setOption({
+  tooltip:{trigger:'axis'},grid:{left:40,right:20,top:10,bottom:30},
+  xAxis:{type:'category',data:Array.from({length:24},(_,i)=>i+':00'),axisLabel:{fontSize:10,rotate:45}},
+  yAxis:{type:'value',axisLabel:{fontSize:11}},
+  series:[{type:'line',data:[15,8,5,3,2,4,18,45,72,85,95,102,120,98,88,78,82,95,115,130,125,105,68,32],
+    smooth:true,areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(99,254,19,0.3)'},{offset:1,color:'rgba(99,254,19,0.02)'}]}},
+    lineStyle:{color:'#63fe13',width:2},symbol:'none'}]
+});
+</script>
+</body>
+</html>

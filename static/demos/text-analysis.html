@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>财经新闻情感分析：经典方法与大语言模型的对比实证</title>
+<meta name="author" content="">
+<meta name="description" content="面向财经文本的情感分析，对比朴素贝叶斯、逻辑回归、fastText 与大语言模型四种技术路线">
+<meta name="keywords" content="情感分析,TF-IDF,朴素贝叶斯,逻辑回归,fastText,大语言模型,财经文本">
+<meta name="generator" content="Kami">
+<style>
+  @font-face {
+    font-family: "TsangerJinKai02";
+    src: url("https://cdn.jsdelivr.net/gh/tw93/Kami@main/assets/fonts/TsangerJinKai02-W04.ttf") format("truetype");
+    font-weight: 400; font-style: normal;
+  }
+  @font-face {
+    font-family: "TsangerJinKai02";
+    src: url("https://cdn.jsdelivr.net/gh/tw93/Kami@main/assets/fonts/TsangerJinKai02-W05.ttf") format("truetype");
+    font-weight: 500; font-style: normal;
+  }
+  @page {
+    size: A4;
+    margin: 20mm 22mm 22mm 22mm;
+    background: #f5f4ed;
+    @bottom-center {
+      content: counter(page);
+      font-family: "TsangerJinKai02", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+      font-size: 9pt; color: #6b6a64;
+    }
+  }
+  @page:first { @bottom-center { content: ""; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --parchment: #f5f4ed; --ivory: #faf9f5; --near-black: #141413;
+    --dark-warm: #3d3d3a; --olive: #504e49; --stone: #6b6a64;
+    --brand: #1B365D; --border: #e8e6dc; --border-soft: #e5e3d8; --tag-bg: #E4ECF5;
+    --serif: "TsangerJinKai02", "Source Han Serif SC", "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+    --sans: var(--serif);
+  }
+  html, body { background: var(--parchment); }
+  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 20mm 22mm 22mm 22mm; } }
+  body {
+    color: var(--near-black); font-family: var(--serif);
+    font-size: 10.5pt; line-height: 1.55; letter-spacing: 0.3pt; widows: 3; orphans: 3;
+  }
+  .cover {
+    min-height: 240mm; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 40mm 0 0 0; break-after: page;
+  }
+  .cover-eyebrow {
+    font-size: 10pt; color: var(--brand); letter-spacing: 1pt;
+    text-transform: uppercase; margin-bottom: 18pt;
+  }
+  .cover-title { font-size: 36pt; font-weight: 500; color: var(--near-black); line-height: 1.15; margin-bottom: 16pt; }
+  .cover-sub { font-size: 14pt; color: var(--olive); line-height: 1.5; max-width: 85%; margin-bottom: 30pt; }
+  .cover-meta { font-size: 10pt; color: var(--stone); line-height: 1.5; }
+  .cover-meta strong { color: var(--dark-warm); font-weight: 500; }
+  .toc { break-after: page; }
+  .toc h2 {
+    font-size: 22pt; font-weight: 500; margin-bottom: 14pt;
+    border-left: 2.5pt solid var(--brand); border-radius: 1.5pt; padding-left: 8pt;
+  }
+  .toc-item {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 6pt 0; border-bottom: 0.3pt dotted var(--border); font-size: 11pt;
+  }
+  .toc-item:last-of-type { border-bottom: none; }
+  .toc-num { color: var(--brand); font-weight: 500; min-width: 30pt; }
+  .toc-title { flex: 1; color: var(--near-black); padding-left: 6pt; }
+  h1 {
+    font-size: 22pt; font-weight: 500; line-height: 1.2; margin: 0 0 10pt 0;
+    border-left: 2.5pt solid var(--brand); border-radius: 1.5pt; padding-left: 8pt;
+    color: var(--near-black); break-after: avoid;
+  }
+  h2 { font-size: 16pt; font-weight: 500; line-height: 1.25; margin: 24pt 0 8pt 0; color: var(--near-black); break-after: avoid; }
+  h3 { font-size: 13pt; font-weight: 500; line-height: 1.3; margin: 18pt 0 6pt 0; color: var(--dark-warm); break-after: avoid; }
+  .chapter-num { font-size: 10pt; color: var(--brand); letter-spacing: 1pt; text-transform: uppercase; margin-bottom: 6pt; }
+  p { margin: 0 0 10pt 0; line-height: 1.55; color: var(--near-black); widows: 2; orphans: 2; }
+  .lead { font-size: 12pt; line-height: 1.55; color: var(--dark-warm); margin-bottom: 14pt; }
+  .hl { color: var(--brand); font-weight: 500; }
+  strong { font-weight: 500; }
+  ul, ol { margin: 6pt 0 10pt 0; padding-left: 20pt; line-height: 1.55; }
+  ul li::marker { color: var(--brand); }
+  ol li::marker { color: var(--brand); font-weight: 500; }
+  blockquote, .quote {
+    border-left: 2pt solid var(--brand); margin: 12pt 0; padding: 4pt 0 4pt 16pt;
+    color: var(--olive); line-height: 1.55; break-inside: avoid;
+  }
+  table, .kami-table {
+    width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 12pt 0; break-inside: avoid;
+  }
+  table th, .kami-table th {
+    text-align: left; font-weight: 500; color: var(--dark-warm); padding: 6pt 8pt;
+    border-bottom: 1pt solid var(--border); background: transparent;
+  }
+  table td, .kami-table td {
+    padding: 5pt 8pt; border-bottom: 0.3pt solid var(--border-soft); vertical-align: top;
+  }
+  table.striped tbody tr:nth-child(even) td { background: var(--ivory); }
+  figure { margin: 14pt 0; break-inside: avoid; }
+  figure img { max-width: 100%; border-radius: 4pt; }
+  figcaption { font-size: 9pt; color: var(--stone); margin-top: 6pt; text-align: center; }
+  .callout {
+    background: var(--ivory); border-left: 2pt solid var(--brand);
+    padding: 10pt 14pt; border-radius: 3pt; margin: 12pt 0; line-height: 1.55; break-inside: avoid;
+  }
+  .chapter { break-before: page; }
+  .tag {
+    display: inline-block; background: var(--tag-bg); color: var(--brand);
+    font-size: 9pt; font-weight: 500; padding: 1pt 6pt; border-radius: 3pt; margin-right: 4pt;
+  }
+  .abstract-box {
+    background: var(--ivory); border-left: 1.4pt solid var(--brand);
+    border-radius: 6pt; padding: 16pt 20pt; margin: 14pt 0; break-inside: avoid;
+  }
+  .ref-list { font-size: 9.5pt; line-height: 1.6; }
+  .ref-list li { margin-bottom: 4pt; }
+</style>
+</head>
+<body>
+
+<!-- 封面 -->
+<section class="cover">
+  <div>
+    <div class="cover-eyebrow">商务文本智能分析 · 期末论文</div>
+    <div class="cover-title">财经新闻情感分析<br>经典方法与大语言模型的对比实证</div>
+    <div class="cover-sub">面向投研机构舆情监测场景，比较 TF-IDF + 朴素贝叶斯 / 逻辑回归、fastText 与 DeepSeek 大语言模型在财经文本三分类任务上的表现</div>
+  </div>
+  <div class="cover-meta">
+    <strong>杭州师范大学</strong><br>
+    2026 年 6 月
+  </div>
+</section>
+
+<!-- 目录 -->
+<section class="toc">
+  <h2>目录</h2>
+  <div class="toc-item"><span class="toc-num">摘要</span><span class="toc-title">研究概述</span></div>
+  <div class="toc-item"><span class="toc-num">01</span><span class="toc-title">引言与商业背景</span></div>
+  <div class="toc-item"><span class="toc-num">02</span><span class="toc-title">数据与预处理</span></div>
+  <div class="toc-item"><span class="toc-num">03</span><span class="toc-title">方法</span></div>
+  <div class="toc-item"><span class="toc-num">04</span><span class="toc-title">结果与分析</span></div>
+  <div class="toc-item"><span class="toc-num">05</span><span class="toc-title">讨论：技术选型与商业建议</span></div>
+  <div class="toc-item"><span class="toc-num">06</span><span class="toc-title">结论与反思</span></div>
+  <div class="toc-item"><span class="toc-num"></span><span class="toc-title">参考文献</span></div>
+</section>
+
+<!-- 摘要 -->
+<section class="chapter">
+  <div class="chapter-num">摘要</div>
+  <h1>摘要</h1>
+  <div class="abstract-box">
+    <p>本研究以 Financial Sentiment Analysis 数据集（5842 条财经文本，positive / neutral / negative 三分类）为实验对象，系统比较了四种情感分析技术路线：TF-IDF 结合朴素贝叶斯、TF-IDF 结合逻辑回归、fastText 词嵌入分类，以及 DeepSeek 大语言模型的 zero-shot 与 few-shot 提示策略。实验按 80/20 分层抽样划分训练集与测试集，所有模型在相同测试集上评估。结果表明，朴素贝叶斯准确率为 68.86%，fastText 为 70.06%，而大语言模型 zero-shot 达到 76.67%，few-shot 达到 80.00%，显著优于传统方法。本文从准确率、可解释性、开发成本和标注依赖四个维度进行横向对比，为投研机构的舆情监测系统技术选型提供了分场景建议。</p>
+    <p><strong>关键词：</strong>情感分析；TF-IDF；朴素贝叶斯；逻辑回归；fastText；大语言模型；财经文本</p>
+  </div>
+</section>
+
+<!-- 第1章 -->
+<section class="chapter">
+  <div class="chapter-num">01</div>
+  <h1>引言与商业背景</h1>
+
+  <h2>1.1 研究背景</h2>
+  <p>在信息爆炸的金融市场中，每天有海量的财经新闻标题、研报摘要和社交媒体讨论涌入。投研机构的分析师无法逐条阅读这些文本，因此需要一套自动化的财经舆情监测系统，将每条文本判定为对市场的看涨、看跌或中性情绪，作为后续选股、风控和投资者情绪指数的输入信号。</p>
+  <p>情感分析（Sentiment Analysis）是自然语言处理的经典任务之一。传统方法主要依赖 TF-IDF 等特征工程结合朴素贝叶斯、逻辑回归等分类器，技术成熟、可解释性强，但需要大量标注数据。近年来，大语言模型（Large Language Model, LLM）的兴起使得 zero-shot 和 few-shot 学习成为可能，模型无需针对特定任务训练即可完成分类。然而，LLM 的调用成本、输出稳定性和幻觉风险也是实际部署中需要考虑的问题。</p>
+
+  <h2>1.2 研究问题</h2>
+  <p>本项目的核心问题是：<span class="hl">在财经文本情感分析任务中，传统机器学习方法与大语言模型各处于什么位置？什么场景该用哪一种？</span>管理层的真实诉求不是跑出最高准确率，而是理解两条技术路线在准确率、可解释性、开发成本和对标注数据的依赖之间的权衡关系。</p>
+
+  <h2>1.3 研究贡献</h2>
+  <p>本文的主要贡献包括：（1）在同一数据集、同一测试集上系统比较四种技术路线；（2）从商业选型视角而非纯学术视角进行分析；（3）给出分场景的技术选型建议，可直接指导生产环境的模型选择。</p>
+</section>
+
+<!-- 第2章 -->
+<section class="chapter">
+  <div class="chapter-num">02</div>
+  <h1>数据与预处理</h1>
+
+  <h2>2.1 数据集</h2>
+  <p>本研究使用 Financial Sentiment Analysis 数据集，由 FiQA 与 Financial PhraseBank 两个经典财经语料合并而成。数据集包含 <span class="hl">5842 条</span>英文财经文本，每条样本包含 Sentence（文本）和 Sentiment（标签）两列。标签分为 positive、neutral、negative 三类，分布如下：</p>
+
+  <table class="kami-table striped">
+    <thead><tr><th>标签</th><th>样本数</th><th>占比</th></tr></thead>
+    <tbody>
+      <tr><td>neutral（中性）</td><td>3130</td><td>53.6%</td></tr>
+      <tr><td>positive（看涨）</td><td>1852</td><td>31.7%</td></tr>
+      <tr><td>negative（看跌）</td><td>860</td><td>14.7%</td></tr>
+    </tbody>
+  </table>
+  <p>数据集存在明显的类别不平衡，neutral 类占多数，negative 类样本最少。这一分布反映了真实金融市场中客观陈述类文本占主导的现实。</p>
+
+  <h2>2.2 预处理</h2>
+  <p>文本预处理采用正则表达式分词，规则包括：（1）提取单词及缩写（如 don't）；（2）提取数字（含小数）；（3）提取货币符号组合（如 $ESI）；（4）提取字母数字混合 token（如 EUR131m）。所有文本统一转为小写，百分比符号归一化为 "percent" 标记。</p>
+  <p>语料基本特征：平均句长 <span class="hl">19.7 词</span>，标准差 9.3，最短 1 词，最长 80 词。高频词分析显示，company、market、eur、said、sales 等词出现频率最高。强情感信号词包括正面的 profit、growth、rise、strong，以及负面的 loss、decline、fall、down。</p>
+
+  <h2>2.3 数据划分</h2>
+  <p>按 <span class="hl">80/20 分层抽样</span>划分训练集（4673 条）和测试集（1169 条），固定随机种子 <code>random_state=2026</code>，保持三类标签比例一致。所有模型在同一测试集上评估，确保对比公平。</p>
+</section>
+
+<!-- 第3章 -->
+<section class="chapter">
+  <div class="chapter-num">03</div>
+  <h1>方法</h1>
+
+  <h2>3.1 TF-IDF 特征提取</h2>
+  <p>TF-IDF（Term Frequency-Inverse Document Frequency）是一种经典的文本向量化方法。对于词 t 在文档 d 中的 TF-IDF 值，计算公式为：</p>
+  <div class="callout">
+    <p>TF-IDF(t, d) = TF(t, d) × IDF(t)</p>
+    <p>其中 IDF(t) = log((1 + N) / (1 + df(t))) + 1，N 为文档总数，df(t) 为包含词 t 的文档数。</p>
+  </div>
+  <p>TF-IDF 的核心思想是：一个词在当前文档中出现频率高（TF 大），同时在其他文档中出现频率低（IDF 大），则该词对当前文档具有较强的区分能力。本实验设置最大特征数为 12000，最小文档频率为 2，最终得到 <span class="hl">5155 维</span>特征向量。</p>
+
+  <h2>3.2 朴素贝叶斯</h2>
+  <p>多项式朴素贝叶斯是一种生成式分类器，基于贝叶斯定理和特征条件独立假设。给定文本的特征向量 x，分类决策为：</p>
+  <div class="callout">
+    <p>y* = argmax P(y) ∏ P(x_i | y)</p>
+    <p>其中 P(y) 为类先验概率，P(x_i | y) 为类 y 下特征 x_i 的条件概率，采用拉普拉斯平滑（α=1）。</p>
+  </div>
+  <p>朴素贝叶斯的优点是训练速度快、所需数据少，缺点是条件独立假设在实际中往往不成立。</p>
+
+  <h2>3.3 逻辑回归</h2>
+  <p>逻辑回归是一种判别式分类器，通过 softmax 函数将线性组合映射为概率分布。本实验采用 One-vs-Rest 策略处理多分类，损失函数为交叉熵加上 L2 正则化项：</p>
+  <div class="callout">
+    <p>L = -1/n ∑ y_i log(P_i) + λ/2 ||W||²</p>
+    <p>其中 λ 为正则化系数，控制模型复杂度，防止过拟合。</p>
+  </div>
+  <p>逻辑回归的优点是可解释性强——每个特征的权重直接反映该词对分类决策的贡献方向和大小。实验中还对比了不同 L2 正则化系数（0、10⁻⁶、10⁻⁴、10⁻²、1.0）对性能的影响。</p>
+
+  <h2>3.4 fastText</h2>
+  <p>fastText 是 Facebook 提出的文本分类模型，其核心创新在于<span class="hl">子词 n-gram</span>（subword n-gram）表示。每个词不仅作为整体参与嵌入，还被拆分为字符级 n-gram。例如 "profit" 的 trigram 包括 &lt;pr、pro、rof、ofi、fit、it&gt;。这使得 fastText 能够为训练时未见过的词（OOV）生成有意义的向量表示，因为新词可以与已知词共享子词片段。</p>
+  <p>fastText 将文本中所有词向量（含子词 n-gram 向量）取平均，再通过线性分类器进行预测。本实验设置词向量维度 100、学习率 0.5、训练 25 个 epoch、使用 2-gram。</p>
+
+  <h2>3.5 大语言模型提示策略</h2>
+  <p>本实验使用 DeepSeek 大语言模型，设计了两种提示策略：</p>
+  <p><strong>Zero-shot</strong>：仅给出角色设定（"你是金融舆情分析助手"）和任务描述，不提供示例。提示词包含四要素：任务描述、输入数据、上下文信息、角色扮演。</p>
+  <p><strong>Few-shot ICL</strong>：在 zero-shot 基础上加入 3 个示例（正面、负面、中性各一个），利用上下文学习（In-Context Learning）引导模型。从测试集中抽取 150 条样本（各类 50 条）进行评估，temperature 设为 0.1 以保证输出稳定性。</p>
+  <p>此外，还设计了思维链（Chain-of-Thought, CoT）提示示例，要求模型先识别关键情感词、分析语调，再给出标签，以提升推理的可解释性。</p>
+</section>
+
+<!-- 第4章 -->
+<section class="chapter">
+  <div class="chapter-num">04</div>
+  <h1>结果与分析</h1>
+
+  <h2>4.1 各模型准确率对比</h2>
+  <p>表 1 汇总了四种方法在测试集上的准确率。由于数据集类别不平衡（neutral 占 53.6%），多数分类器的准确率受 neutral 类主导。大语言模型在 150 条子集上的表现显著优于传统方法。</p>
+
+  <table class="kami-table striped">
+    <thead><tr><th>方法</th><th>测试集</th><th>准确率</th><th>宏平均 F1</th></tr></thead>
+    <tbody>
+      <tr><td>TF-IDF + 朴素贝叶斯</td><td>1169 条</td><td>68.86%</td><td>52.34%</td></tr>
+      <tr><td>TF-IDF + 逻辑回归</td><td>1169 条</td><td>53.81%</td><td>23.82%</td></tr>
+      <tr><td>fastText</td><td>1169 条</td><td>70.06%</td><td>58.18%</td></tr>
+      <tr><td>LLM zero-shot</td><td>150 条</td><td>76.67%</td><td>76.67%</td></tr>
+      <tr><td>LLM few-shot</td><td>150 条</td><td>80.00%</td><td>80.00%</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:9pt; color:#6b6a64;">表 1 各方法在测试集上的准确率与宏平均 F1。LLM 在 150 条子集上评估，其余在完整测试集上评估。</p>
+
+  <h2>4.2 经典分类器分析</h2>
+  <p>朴素贝叶斯在 neutral 类上召回率高达 95.37%，但在 negative 类上仅 9.88%，反映出模型严重偏向多数类。逻辑回归的自定义实现在 35 个 epoch 内未充分收敛，导致大部分样本被预测为 neutral。使用 scikit-learn 的 LogisticRegression 进行 5 折交叉验证，平均准确率为 <span class="hl">70.76% ± 1.33%</span>，说明逻辑回归在充分训练后性能与朴素贝叶斯相当。</p>
+  <p>L2 正则化对比实验显示，正则化系数从 0 增大到 1.0 时，准确率从 53.81% 缓慢下降到 53.55%，变化幅度较小。这说明在当前特征维度下，过拟合不是主要瓶颈。</p>
+
+  <h2>4.3 fastText 分析</h2>
+  <p>fastText 准确率 70.06%，宏平均 F1 58.18%，在三个传统模型中表现最好。fastText 在 negative 类上的召回率（约 58%）明显优于朴素贝叶斯（9.88%），说明子词 n-gram 特征对捕捉负面情感词的形态变化有帮助。</p>
+  <p>词向量近邻分析显示，与 "profit" 余弦相似度最高的词包括 estimates（0.986）、competition（0.985）、EBIT（0.985），反映了财经语料中盈利相关词汇的语义聚集。由于语料规模仅约 5800 条，自训练的词向量质量有限，近邻词的相关性不如大规模预训练模型。</p>
+
+  <h2>4.4 大语言模型分析</h2>
+  <p>DeepSeek 大语言模型在 150 条子集上，zero-shot 准确率 76.67%，few-shot 达到 80.00%。few-shot 策略通过提供 3 个示例，帮助模型更好地理解任务边界，减少了将中性文本误判为有情感倾向的情况。</p>
+  <p>LLM 的优势在于：（1）不需要标注训练数据；（2）能理解上下文语义，而非仅依赖词频统计；（3）可以给出分类理由，具有一定的可解释性。但其局限也很明显：（1）每条文本需要一次 API 调用，150 条评估耗时约 1 分钟；（2）输出存在随机性，不同运行结果可能略有差异；（3）可能对中性文本做出过度解读。</p>
+
+  <h2>4.5 可解释性分析</h2>
+  <p>逻辑回归的权重分析显示，正面情感权重最高的词包括 profit、growth、strong、increased、rose，负面情感权重最高的词包括 loss、decline、fell、down、weak。这些词符合财经领域的直觉，验证了模型的可解释性。相比之下，fastText 和 LLM 的决策过程更难直接解释。</p>
+</section>
+
+<!-- 第5章 -->
+<section class="chapter">
+  <div class="chapter-num">05</div>
+  <h1>讨论：技术选型与商业建议</h1>
+
+  <h2>5.1 方法对比总表</h2>
+  <p>表 2 从准确率、可解释性、开发成本和标注依赖四个维度汇总各方法特点，给出适用商业场景建议。</p>
+
+  <table class="kami-table striped">
+    <thead><tr><th>方法</th><th>准确率</th><th>需标注数据</th><th>可解释性</th><th>成本</th><th>适用场景</th></tr></thead>
+    <tbody>
+      <tr><td>朴素贝叶斯 + TF-IDF</td><td>68.86%</td><td>需要</td><td>高</td><td>极低</td><td>快速基线、大规模批处理</td></tr>
+      <tr><td>逻辑回归 + TF-IDF</td><td>70.76%</td><td>需要</td><td>高</td><td>低</td><td>生产环境、合规场景</td></tr>
+      <tr><td>fastText</td><td>70.06%</td><td>需要</td><td>中</td><td>低</td><td>多语言、形态丰富语言</td></tr>
+      <tr><td>LLM zero-shot</td><td>76.67%</td><td>不需要</td><td>中</td><td>高</td><td>冷启动、标注稀缺</td></tr>
+      <tr><td>LLM few-shot</td><td>80.00%</td><td>几乎不需要</td><td>中</td><td>高</td><td>快速原型、迭代验证</td></tr>
+    </tbody>
+  </table>
+  <p style="font-size:9pt; color:#6b6a64;">表 2 方法对比总表与技术选型建议</p>
+
+  <h2>5.2 分场景选型建议</h2>
+  <p><strong>场景一：大规模实时舆情监测。</strong>推荐逻辑回归 + TF-IDF。推理速度快（毫秒级）、可解释性强、部署成本低，适合每日处理数万条财经新闻的投研机构。每个特征词的权重可直接解释，满足金融监管对模型透明度的要求。</p>
+  <p><strong>场景二：冷启动与标注数据稀缺。</strong>推荐 LLM zero-shot 或 few-shot。无需标注数据，利用预训练知识即可工作。适合新市场、新语言的快速原型验证，或标注预算有限的初期探索阶段。</p>
+  <p><strong>场景三：高可解释性合规场景。</strong>推荐逻辑回归 + TF-IDF。银行、基金等机构需要向监管机构报告模型决策依据，逻辑回归的权重分析可以清晰展示每个词对分类结果的贡献。</p>
+  <p><strong>场景四：多语言场景。</strong>推荐 fastText。子词 n-gram 天然支持多语言和未登录词，适合跨国投资机构处理中英日等多语言财经文本。</p>
+
+  <h2>5.3 风险与局限</h2>
+  <p>传统方法的主要风险在于特征工程的局限性——TF-IDF 仅捕捉词频信息，无法理解语义和上下文。大语言模型的主要风险在于幻觉（hallucination）——模型可能对文本做出超出字面含义的推断，将中性文本误判为有情感倾向。此外，LLM 的输出不完全稳定，temperature 设为 0.1 时仍有波动。</p>
+  <p>数据集本身的局限也值得关注：类别不平衡（negative 类仅占 14.7%）导致模型在少数类上的表现普遍较差；英文语料的结论不一定适用于中文财经场景。</p>
+</section>
+
+<!-- 第6章 -->
+<section class="chapter">
+  <div class="chapter-num">06</div>
+  <h1>结论与反思</h1>
+
+  <h2>6.1 主要结论</h2>
+  <p>本研究在 Financial Sentiment Analysis 数据集上系统比较了四种情感分析技术路线，得出以下结论：</p>
+  <ol>
+    <li>大语言模型在少样本场景下表现最优（few-shot 80.00%），显著优于传统方法，验证了 LLM 在情感分析任务上的强大能力。</li>
+    <li>传统方法中 fastText 表现最好（70.06%），子词 n-gram 特征对捕捉情感词的形态变化有帮助。</li>
+    <li>朴素贝叶斯（68.86%）作为基线模型仍有实用价值，训练速度快、实现简单。</li>
+    <li>可解释性与准确率之间存在权衡：逻辑回归可解释性最强，但准确率不及 LLM；LLM 准确率最高，但决策过程不透明。</li>
+  </ol>
+
+  <h2>6.2 项目局限</h2>
+  <p>本项目存在以下局限：（1）逻辑回归的自定义实现在 35 个 epoch 内未充分收敛，实际生产中应使用 scikit-learn 等成熟库；（2）LLM 评估仅在 150 条子集上进行，样本量较小，结果可能存在偶然性；（3）未尝试模型集成、超参数调优等进阶方法；（4）仅使用英文语料，结论对中文财经场景的适用性需要进一步验证。</p>
+
+  <h2>6.3 改进方向</h2>
+  <p>未来可以从以下方向改进：（1）使用 BERT 等预训练模型进行微调，可能获得比 LLM 提示更好的效果；（2）对 LLM 进行结构化输出约束，减少幻觉风险；（3）增加中文财经语料实验；（4）尝试模型集成策略，结合传统方法的稳定性和 LLM 的语义理解能力。</p>
+</section>
+
+<!-- 参考文献 -->
+<section class="chapter">
+  <div class="chapter-num">参考文献</div>
+  <h1>参考文献</h1>
+  <ol class="ref-list">
+    <li>Mikolov T, Chen K, Corrado G, et al. Efficient estimation of word representations in vector space[J]. arXiv preprint arXiv:1301.3781, 2013.</li>
+    <li>Bojanowski P, Grave E, Joulin A, et al. Enriching word vectors with subword information[J]. Transactions of the Association for Computational Linguistics, 2017, 5: 135-146.</li>
+    <li>Joulin A, Grave E, Bojanowski P, et al. Bag of tricks for efficient text classification[C]. Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics, 2017: 427-431.</li>
+    <li>Malo P, Sinha A, Korhonen P, et al. Good debt or bad debt: Detecting semantic orientations in economic texts[J]. Journal of the Association for Information Science and Technology, 2014, 65(4): 782-796.</li>
+    <li>Brown T, Mann B, Ryder N, et al. Language models are few-shot learners[C]. Advances in Neural Information Processing Systems, 2020, 33: 1877-1901.</li>
+    <li>Wei J, Wang X, Schuurmans D, et al. Chain-of-thought prompting elicits reasoning in large language models[C]. Advances in Neural Information Processing Systems, 2022, 35: 24824-24837.</li>
+    <li>Pedregosa F, Varoquaux G, Gramfort A, et al. Scikit-learn: Machine learning in Python[J]. Journal of Machine Learning Research, 2011, 12: 2825-2830.</li>
+    <li>Manning C D, Raghavan P, Schütze H. Introduction to information retrieval[M]. Cambridge University Press, 2008.</li>
+    <li>Bishop C M. Pattern recognition and machine learning[M]. Springer, 2006.</li>
+    <li>DeepSeek AI. DeepSeek-V3 technical report[R]. 2024.</li>
+  </ol>
+</section>
+
+</body>
+</html>

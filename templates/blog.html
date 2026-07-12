@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set active = "blog" %}
+{% block title %}博客文章{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: calc(var(--nav-height) + 4rem);">
+ <div class="section-kicker">// 全部文章</div>
+ <h2 class="section-title fade-up">博客文章</h2>
+ <p class="section-desc fade-up">按类别浏览，找到你感兴趣的内容。</p>
+
+ <div class="filter-tabs fade-up">
+ <a href="/blog" class="filter-btn {% if current_tag == 'all' %}active{% endif %}">全部</a>
+ <a href="/blog?tag=tutorial" class="filter-btn {% if current_tag == 'tutorial' %}active{% endif %}"> 入门科普</a>
+ <a href="/blog?tag=opinion" class="filter-btn {% if current_tag == 'opinion' %}active{% endif %}"> 深度观点</a>
+ <a href="/blog?tag=story" class="filter-btn {% if current_tag == 'story' %}active{% endif %}"> 个人故事</a>
+ <a href="/blog?tag=resource" class="filter-btn {% if current_tag == 'resource' %}active{% endif %}"> 资源整理</a>
+ </div>
+
+ <div class="blog-grid">
+ {% for post in posts %}
+ <a href="/post/{{ post.slug }}" class="card blog-card fade-up">
+ <span class="tag tag-{{ post.tag }}">{{ post.tag_label }}</span>
+ <h3>{{ post.title }}</h3>
+ <p>{{ post.excerpt }}</p>
+ <div class="blog-meta">
+ <span class="date"> {{ post.date }}</span>
+ <span class="read-time"> {{ post.read_time }}</span>
+ </div>
+ </a>
+ {% endfor %}
+ </div>
+</section>
+{% endblock %}

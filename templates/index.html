@@ -1,0 +1,494 @@
+{% extends "base.html" %}
+{% set active = "home" %}
+
+{% block head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+<style>
+/* ===== Hero: Wallpaper Background ===== */
+.hero-wallpaper {
+ position: relative;
+ height: 100vh;
+ overflow: hidden;
+ background: #0f1126;
+}
+.hero-wallpaper .bg-img {
+ position: absolute; inset: 0;
+ width: 100%; height: 100%;
+ object-fit: cover;
+ opacity: 0.7;
+ filter: brightness(0.6);
+ animation: wallpaperBreath 20s ease-in-out infinite;
+}
+@keyframes wallpaperBreath {
+ 0%,100% { transform: scale(1); filter: brightness(0.65); }
+   50% { transform: scale(1.015); filter: brightness(0.75); }
+}
+/* Cyan light streak overlay */
+.hero-wallpaper::after {
+ content: '';
+ position: absolute; inset: 0;
+ background:
+ radial-gradient(ellipse at 20% 50%, rgba(99,212,240,0.08) 0%, transparent 50%),
+ radial-gradient(ellipse at 80% 70%, rgba(212,184,255,0.06) 0%, transparent 40%);
+ animation: lightShift 15s ease-in-out infinite;
+ pointer-events: none;
+}
+@keyframes lightShift {
+ 0%,100% { opacity: 0.6; }
+ 50% { opacity: 1; }
+}
+
+/* Floating particles */
+.hero-wallpaper .particles {
+ position: absolute; inset: 0;
+ pointer-events: none;
+ overflow: hidden;
+}
+.hero-wallpaper .particle {
+ position: absolute;
+ border-radius: 50%;
+ animation: particleDrift linear infinite;
+ opacity: 0;
+}
+@keyframes particleDrift {
+ 0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+ 10% { opacity: 1; }
+ 90% { opacity: 1; }
+ 100% { transform: translateY(-20px) translateX(30px); opacity: 0; }
+}
+/* Hero text overlay */
+.hero-text {
+ position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%);
+ z-index: 2; text-align: center; color: #e2ebf5;
+}
+.hero-text h1 {
+ font-size: clamp(2rem, 5vw, 3.5rem);
+ font-weight: 700; letter-spacing: -0.04em;
+ line-height: 1.2; margin-bottom: 1rem;
+ text-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+.hero-text h1 .cyan { color: #63d4f0; }
+.hero-text p {
+ font-size: 1.05rem; color: rgba(226,235,245,0.7);
+ margin-bottom: 2rem; text-shadow: 0 1px 10px rgba(0,0,0,0.3);
+}
+.hero-text .scroll-hint {
+ display: inline-flex; flex-direction: column; align-items: center;
+ gap: 0.5rem; color: rgba(226,235,245,0.4);
+ font-size: 0.8rem; animation: bounce 2s infinite;
+ cursor: pointer;
+}
+@keyframes bounce {
+ 0%,100% { transform: translateY(0); }
+ 50% { transform: translateY(8px); }
+}
+.scroll-hint svg { width: 24px; height: 24px; stroke: rgba(226,235,245,0.4); }
+
+/* ===== Profile Section ===== */
+.profile-section {
+ min-height: 100vh;
+ display: flex; align-items: center; justify-content: center;
+ position: relative;
+ background: var(--paper);
+ overflow: hidden;
+}
+.profile-card {
+ text-align: center;
+ position: relative;
+ z-index: 2;
+}
+.profile-avatar-ring {
+  position: relative;
+  width: 160px; height: 160px;
+  margin: 0 auto 2rem;
+}
+.profile-avatar-ring img {
+  width: 160px; height: 160px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #262626;
+}
+.profile-name {
+ font-size: 1.8rem; font-weight: 700;
+ letter-spacing: -0.03em; margin-bottom: 0.5rem;
+}
+.profile-name .accent { color: var(--accent-dark); }
+.profile-bio {
+ color: var(--ink-mute); font-size: 1rem;
+ max-width: 460px; margin: 0 auto 2rem;
+ line-height: 1.8;
+}
+.profile-tags {
+ display: flex; flex-wrap: wrap; gap: 0.5rem;
+ justify-content: center; margin-bottom: 2.5rem;
+}
+.profile-tag {
+ padding: 0.35rem 0.9rem; border-radius: 100px;
+ font-size: 0.8rem; font-weight: 600;
+ background: var(--accent-tint); color: var(--accent-dark);
+ border: 1px solid rgba(99,254,19,0.2);
+}
+.profile-stats {
+ display: flex; gap: 2.5rem; justify-content: center;
+ padding-top: 2rem; border-top: 1px solid var(--line-soft);
+}
+.profile-stat .num {
+ font-size: 1.8rem; font-weight: 700;
+ font-family: var(--font-mono); color: var(--accent-dark);
+}
+.profile-stat .label {
+ font-size: 0.8rem; color: var(--ink-faint);
+ font-weight: 500; margin-top: 0.15rem;
+}
+/* Decorative dots */
+.profile-deco {
+ position: absolute; z-index: 1;
+}
+.profile-deco.dot-grid {
+ top: 10%; right: 8%;
+ width: 120px; height: 120px;
+ background: radial-gradient(circle, var(--line) 1px, transparent 1px);
+ background-size: 12px 12px;
+ opacity: 0.5;
+}
+.profile-deco.circle {
+ bottom: 15%; left: 6%;
+ width: 80px; height: 80px;
+ border: 2px solid var(--accent-tint);
+ border-radius: 50%;
+ opacity: 0.6;
+}
+
+/* ===== Physics Section ===== */
+.physics-section {
+ position: relative;
+ min-height: 100vh;
+ background: var(--paper);
+ overflow: hidden;
+}
+.physics-header {
+ text-align: center;
+ padding: 4rem 2rem 0;
+ position: relative; z-index: 2;
+}
+.physics-header h2 {
+ font-size: clamp(1.6rem, 3.5vw, 2.2rem);
+ font-weight: 700; letter-spacing: -0.03em;
+ margin-bottom: 0.5rem;
+}
+.physics-header p {
+ color: var(--ink-mute); font-size: 0.95rem;
+ margin-bottom: 1.5rem;
+}
+#physicsCanvas {
+ position: absolute; inset: 0;
+ width: 100%; height: 100%;
+ z-index: 1;
+}
+.physics-controls {
+ position: absolute; bottom: 2rem; left: 50%;
+ transform: translateX(-50%); z-index: 3;
+ display: flex; gap: 0.75rem;
+}
+
+/* ===== Featured & Posts (same as before) ===== */
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ===== Section 1: Hero with Wallpaper ===== -->
+<section class="hero-wallpaper" id="heroWallpaper">
+ <video class="bg-img" autoplay muted loop playsinline>
+   <source src="/static/images/wallpaper.mp4" type="video/mp4">
+ </video>
+ <div class="particles" id="particles"></div>
+ <div class="hero-text fade-up">
+ <h1>从数据到<span class="cyan">智能体</span>的进化之路</h1>
+ <p>AI Agent 开发 · 数据分析 · 全栈工程</p>
+ <div class="scroll-hint" onclick="document.getElementById('profileSection').scrollIntoView({behavior:'smooth'})">
+ <span>下滑探索</span>
+ <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+ </div>
+ </div>
+</section>
+
+<!-- ===== Section 2: Profile ===== -->
+<section class="profile-section" id="profileSection">
+ <div class="profile-deco dot-grid"></div>
+ <div class="profile-deco circle"></div>
+ <div class="profile-card fade-up">
+ <div class="profile-avatar-ring">
+ <img src="/static/images/avatar.jpg" alt="风动">
+ </div>
+ <h2 class="profile-name">我是<span class="accent">风动</span></h2>
+ <p class="profile-bio">
+ 一路从数据分析学到现在，也做过一些 AI 相关的项目。中间踩过很多坑，也积累了一些经验，所以想把这些东西慢慢写下来。
+ </p>
+ <div class="profile-tags">
+ <span class="profile-tag">AI Agent 开发</span>
+ <span class="profile-tag">数据分析</span>
+ <span class="profile-tag">Python 全栈</span>
+ <span class="profile-tag">计算机视觉</span>
+ <span class="profile-tag">推荐系统</span>
+ </div>
+ <div class="profile-stats">
+ <div class="profile-stat"><div class="num">22+</div><div class="label">实战项目</div></div>
+ <div class="profile-stat"><div class="num">24</div><div class="label">计划文章</div></div>
+ <div class="profile-stat"><div class="num">6</div><div class="label">技术领域</div></div>
+ </div>
+ </div>
+</section>
+
+<!-- ===== Section 3: Physics Engine — Vibe Coding Tools ===== -->
+<section class="physics-section" id="physicsSection">
+ <canvas id="physicsCanvas"></canvas>
+ <div class="physics-header">
+ <h2 class="fade-up"> 我使用的 Vibe Coding 工具</h2>
+ <p class="fade-up">拖拽碰撞试试看 </p>
+ </div>
+ <div class="physics-controls">
+   <button onclick="resetBodies()" class="phys-btn">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 005.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 013.51 15"/></svg>
+     <span>重置</span>
+   </button>
+   <button onclick="toggleGravity()" class="phys-btn">
+     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M5 15l7 7 7-7"/></svg>
+     <span>切换重力</span>
+   </button>
+ </div>
+</section>
+
+<!-- ===== Section 4: Featured Post ===== -->
+{% if featured %}
+<section class="section">
+ <div class="section-kicker">// 置顶推荐</div>
+ {% for post in featured %}
+ <a href="/post/{{ post.slug }}" class="featured-card card fade-up">
+ <div class="featured-visual"></div>
+ <div class="featured-content">
+ <span class="tag tag-{{ post.tag }}">{{ post.tag_label }}</span>
+ <h3>{{ post.title }}</h3>
+ <p>{{ post.excerpt }}</p>
+ <div class="blog-meta">
+ <span class="date"> {{ post.date }}</span>
+ <span class="read-time"> {{ post.read_time }}</span>
+ </div>
+ </div>
+ </a>
+ {% endfor %}
+</section>
+{% endif %}
+
+<!-- ===== Section 5: Latest Posts ===== -->
+<section class="section">
+ <div class="section-kicker">// 最新文章</div>
+ <h2 class="section-title fade-up">技术笔记</h2>
+ <p class="section-desc fade-up">来自真实项目的实战经验，不是 demo，是真正跑起来的系统。</p>
+ <div class="blog-grid">
+ {% for post in latest %}
+ <a href="/post/{{ post.slug }}" class="card blog-card fade-up">
+ <span class="tag tag-{{ post.tag }}">{{ post.tag_label }}</span>
+ <h3>{{ post.title }}</h3>
+ <p>{{ post.excerpt }}</p>
+ <div class="blog-meta">
+ <span class="date">{{ post.date }}</span>
+ <span class="read-time">{{ post.read_time }}</span>
+ </div>
+ </a>
+ {% endfor %}
+ </div>
+</section>
+
+<!-- ===== Section 6: Projects ===== -->
+<section class="section">
+ <div class="section-kicker">// 项目展示</div>
+ <h2 class="section-title fade-up">实战项目</h2>
+ <p class="section-desc fade-up">每一个项目都是一次从零到一的探索。</p>
+ <div class="project-grid">
+ {% for proj in projects %}
+ <div class="card project-card fade-up">
+ <div class="project-img"><img src="{{ proj.image }}" alt="{{ proj.title }}" loading="lazy"></div>
+ <h3>{{ proj.title }}</h3>
+ <p class="project-desc">{{ proj.desc }}</p>
+ <div class="tech-tags">
+ {% for t in proj.tech %}<span class="tech-tag">{{ t }}</span>{% endfor %}
+ </div>
+ {% if proj.demo_url %}
+ <a href="{{ proj.demo_url }}" target="_blank" class="btn btn-accent btn-sm" style="margin-top:1rem"> 查看 Demo</a>
+ {% endif %}
+ </div>
+ {% endfor %}
+ </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ===== Floating Particles =====
+(function() {
+ const container = document.getElementById('particles');
+ for (let i = 0; i < 30; i++) {
+ const p = document.createElement('div');
+ p.className = 'particle';
+ const size = 2 + Math.random() * 4;
+ const isCyan = Math.random() > 0.5;
+ p.style.cssText = `
+ width:${size}px;height:${size}px;
+ left:${Math.random()*100}%;
+ background:${isCyan ? 'rgba(99,212,240,0.4)' : 'rgba(212,184,255,0.3)'};
+ animation-duration:${12+Math.random()*15}s;
+ animation-delay:${Math.random()*10}s;
+ `;
+ container.appendChild(p);
+ }
+})();
+
+// ===== Matter.js Physics — Lazy-loaded =====
+(function() {
+ const section = document.getElementById('physicsSection');
+ const canvas = document.getElementById('physicsCanvas');
+ let started = false, engine, render, runner, mouseConstraint;
+ let bodies = [];
+
+ const tools = [
+   { name: 'Cursor', color: '#00C896', logo: '/static/images/tools/cursor_real.png' },
+   { name: 'Copilot', color: '#6e40c9', logo: '/static/images/tools/copilot_real.png' },
+   { name: 'Claude Code', color: '#d4a574', logo: '/static/images/tools/claude_real.png' },
+   { name: 'Codex', color: '#10a37f', logo: '/static/images/tools/codex_real.png' },
+   { name: 'Replit', color: '#F26207', logo: '/static/images/tools/replit_real.png' },
+   { name: 'Windsurf', color: '#0099FF', logo: '/static/images/tools/windsurf_real.png' },
+   { name: 'Bolt', color: '#FFD700', logo: '/static/images/tools/bolt_real.png' },
+   { name: 'Lovable', color: '#E91E8C', logo: '/static/images/tools/lovable_real.png' },
+   { name: 'v0', color: '#000000', logo: '/static/images/tools/v0_real.png' },
+   { name: 'Cline', color: '#2196F3', logo: '/static/images/tools/cline_real.png' },
+   { name: 'Continue', color: '#7C3AED', logo: '/static/images/tools/continue_real.png' },
+   { name: 'Hermes', color: '#ec4899', logo: '/static/images/tools/hermes_real.png' },
+ ];
+
+ // Pre-load SVG logos
+ const logoImages = {};
+ let logosLoaded = 0;
+ tools.forEach(t => {
+   const img = new Image();
+   img.onload = img.onerror = () => { logosLoaded++; };
+   img.src = t.logo;
+   logoImages[t.name] = img;
+ });
+
+ function getW() { return section.offsetWidth; }
+ function getH() { return section.offsetHeight; }
+
+ function createBodies() {
+ bodies.forEach(b => Matter.Composite.remove(engine.world, b));
+ bodies = [];
+ const W = getW(), H = getH();
+ const wallOpts = { isStatic: true, render: { visible: false } };
+ const walls = [
+ Matter.Bodies.rectangle(W/2, H+30, W+100, 60, wallOpts),
+ Matter.Bodies.rectangle(-30, H/2, 60, H+100, wallOpts),
+ Matter.Bodies.rectangle(W+30, H/2, 60, H+100, wallOpts),
+ ];
+ walls.forEach(w => Matter.Composite.add(engine.world, w));
+ bodies.push(...walls);
+
+ tools.forEach(tool => {
+ const size = 56 + Math.random() * 24;
+ const x = 100 + Math.random() * (W - 200);
+ const y = 80 + Math.random() * 200;
+ const body = Matter.Bodies.rectangle(x, y, size, size, {
+ chamfer: { radius: 12 },
+ restitution: 0.55, friction: 0.3, frictionAir: 0.008,
+ render: {
+ fillStyle: tool.color + '15',
+ strokeStyle: tool.color + '80',
+ lineWidth: 2
+ }
+ });
+ body.toolData = { ...tool, size };
+ bodies.push(body);
+ Matter.Composite.add(engine.world, body);
+ });
+ }
+
+ function init() {
+ if (started) return;
+ started = true;
+ const W = getW(), H = getH();
+ canvas.width = W * (window.devicePixelRatio || 1);
+ canvas.height = H * (window.devicePixelRatio || 1);
+ canvas.style.width = W + 'px';
+ canvas.style.height = H + 'px';
+
+ engine = Matter.Engine.create({ gravity: { x: 0, y: 0.8 } });
+ render = Matter.Render.create({
+ canvas, engine,
+ options: { width: W, height: H, wireframes: false, background: 'transparent', pixelRatio: window.devicePixelRatio || 1 }
+ });
+ createBodies();
+
+ const mouse = Matter.Mouse.create(render.canvas);
+ mouseConstraint = Matter.MouseConstraint.create(engine, {
+ mouse, constraint: { stiffness: 0.2, render: { visible: false } }
+ });
+ Matter.Composite.add(engine.world, mouseConstraint);
+ render.mouse = mouse;
+ render.mouse.pixelRatio = render.options.pixelRatio;
+
+ Matter.Events.on(render, 'afterRender', function() {
+   const ctx = render.context;
+   bodies.forEach(body => {
+     if (!body.toolData) return;
+     const { name, size, color } = body.toolData;
+     const img = logoImages[name];
+     ctx.save();
+     ctx.translate(body.position.x, body.position.y);
+     ctx.rotate(body.angle);
+     const iconSize = size * 0.65;
+     if (img && img.complete && img.naturalWidth > 0) {
+       ctx.drawImage(img, -iconSize/2, -iconSize/2 - 4, iconSize, iconSize);
+     }
+     ctx.font = `600 ${Math.max(9, size*0.16)}px 'Inter', sans-serif`;
+     ctx.fillStyle = 'rgba(38,38,38,0.6)';
+     ctx.textAlign = 'center';
+     ctx.fillText(name, 0, size*0.3);
+     ctx.restore();
+   });
+ });
+
+ Matter.Render.run(render);
+ runner = Matter.Runner.create();
+ Matter.Runner.run(runner, engine);
+ }
+
+ window.resetBodies = function() {
+ if (!started) return;
+ Matter.Composite.clear(engine.world, false, true);
+ createBodies();
+ Matter.Composite.add(engine.world, mouseConstraint);
+ engine.gravity.y = 0.8;
+ };
+ let gravOn = true;
+ window.toggleGravity = function() {
+ if (!started) return;
+ gravOn = !gravOn;
+ engine.gravity.y = gravOn ? 0.8 : 0;
+ };
+
+ window.addEventListener('resize', () => {
+ if (!started) return;
+ const W = getW(), H = getH();
+ render.canvas.width = W; render.canvas.height = H;
+ render.options.width = W; render.options.height = H;
+ });
+
+ // Lazy load
+ new IntersectionObserver((entries) => {
+ entries.forEach(e => { if (e.isIntersecting && !started) init(); });
+ }, { threshold: 0.1 }).observe(section);
+
+ // Fade-up
+ document.querySelectorAll('.fade-up').forEach(el => el.classList.add('visible'));
+})();
+</script>
+{% endblock %}

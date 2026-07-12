@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block description %}{{ post.excerpt }}{% endblock %}
+
+{% block content %}
+<article class="article-container">
+ <div class="article-header fade-up">
+ <a href="/blog" class="back">← 返回文章列表</a>
+ <span class="tag tag-{{ post.tag }}">{{ post.tag_label }}</span>
+ <h1>{{ post.title }}</h1>
+ <div class="meta">
+ <span> {{ post.date }}</span>
+ <span> {{ post.read_time }}</span>
+ <span> {{ post.tag_label }}</span>
+ </div>
+ </div>
+ <div class="article-body fade-up">
+ {% if content_html %}
+ {{ content_html | safe }}
+ {% else %}
+ <p style="color:var(--text-secondary); font-style:italic;">这篇文章正在撰写中，敬请期待… </p>
+ {% endif %}
+ </div>
+
+ <!-- Share & Nav -->
+ <div class="article-footer fade-up">
+ <div class="article-nav">
+ <a href="/blog" class="btn btn-ghost">← 返回文章列表</a>
+ </div>
+ </div>
+</article>
+{% endblock %}
